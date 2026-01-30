@@ -1,0 +1,296 @@
+import React, { useEffect } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Text } from '../../components/common/Text';
+import { theme } from '../../utils/theme';
+import { useAppDispatch, useAppSelector } from '../../hooks/redux';
+import { fetchLeaveData } from '../../store/slices/leaveSlice';
+import { MainTabParamList } from '../../navigation/types';
+import { Ionicons } from '@expo/vector-icons';
+
+interface LeaveTypeCard {
+  id: string;
+  type: string;
+  count: number;
+  total?: number;
+  color: string;
+}
+
+const leaveTypes: LeaveTypeCard[] = [
+  { id: 'sick', type: 'Sick Leave', count: 25, total: 30, color: '#3B7A73' },
+  { id: 'leave', type: 'Leave', count: 6, color: theme.colors.secondary },
+  { id: 'holiday', type: 'Holiday', count: 12, color: '#6B7280' },
+];
+
+export const LeaveScreen = () => {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
+  const dispatch = useAppDispatch();
+  const { balances, history, isLoading } = useAppSelector((state) => state.leave);
+
+  const fetchData = async () => {
+    // @ts-ignore
+    await dispatch(fetchLeaveData());
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleLeaveTypePress = (type: string) => {
+    // @ts-ignore
+    navigation.navigate('LeaveRequest', { leaveType: type });
+  };
+
+  const handleOtherLeavePress = () => {
+    // @ts-ignore
+    navigation.navigate('LeaveRequest', { leaveType: 'Other' });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved': return '#22C55E';
+      case 'pending': return '#EAB308';
+      case 'rejected':
+      case 'cancel': return '#EF4444';
+      default: return theme.colors.custom.neutral[500];
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Dark Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="chevron-back" size={24} color="white" />
+        </TouchableOpacity>
+        <Text variant="labelLarge" style={styles.headerTitle}>Leave</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchData} />}
+      >
+        {/* Pick Leave Type Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text variant="labelLarge" style={styles.sectionTitle}>Pick Leave Type</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('LeaveHistory' as any)}>
+              <Ionicons name="time-outline" size={24} color={theme.colors.secondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.typeCardsContainer}
+          >
+            {leaveTypes.map((item) => (
+              <TouchableOpacity 
+                key={item.id}
+                style={[styles.typeCard, { backgroundColor: item.color }]}
+                onPress={() => handleLeaveTypePress(item.type)}
+              >
+                <Text variant="displayMedium" style={styles.typeCount}>
+                  {item.count}
+                </Text>
+                <Text variant="bodySmall" style={styles.typeLabel}>
+                  {item.type}
+                </Text>
+              </TouchableOpacity>
+            ))}
+            
+            {/* Other Leave Card */}
+            <TouchableOpacity 
+              style={[styles.typeCard, styles.otherLeaveCard]}
+              onPress={handleOtherLeavePress}
+            >
+              <Ionicons name="add-outline" size={32} color={theme.colors.secondary} />
+              <Text variant="bodySmall" style={styles.otherLeaveLabel}>
+                Other Leave
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+
+        {/* Leave Follow Up Section */}
+        <View style={styles.section}>
+          <Text variant="labelLarge" style={styles.sectionTitle}>Leave Follow Up</Text>
+
+          {history.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
+                No leave requests yet
+              </Text>
+            </View>
+          ) : (
+            history.slice(0, 5).map((item) => (
+              <TouchableOpacity 
+                key={item.id} 
+                style={styles.followUpItem}
+                onPress={() => {
+                  // @ts-ignore
+                  navigation.navigate('LeaveDetail', { leaveId: item.id });
+                }}
+              >
+                <View style={styles.dateColumn}>
+                  <Text variant="displaySmall" style={styles.dateNumber}>
+                    {item.startDate.split('-')[2]}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.dayName}>
+                    {new Date(item.startDate).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.itemDivider} />
+                <View style={styles.itemContent}>
+                  <Text variant="bodyLarge" style={styles.itemTitle}>
+                    {item.type}
+                  </Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
+                    {item.reason}
+                  </Text>
+                </View>
+                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+                  <Text variant="labelSmall" style={styles.statusText}>
+                    {item.status}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF5F0',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    backgroundColor: theme.colors.secondary,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingBottom: 100,
+  },
+  section: {
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 16,
+    padding: 16,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: theme.colors.primary,
+    fontWeight: 'bold',
+  },
+  typeCardsContainer: {
+    gap: 12,
+  },
+  typeCard: {
+    width: 90,
+    height: 90,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 12,
+  },
+  typeCount: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 28,
+  },
+  typeLabel: {
+    color: 'white',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  otherLeaveCard: {
+    backgroundColor: '#E5E7EB',
+  },
+  otherLeaveLabel: {
+    color: theme.colors.secondary,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  emptyState: {
+    padding: 32,
+    alignItems: 'center',
+  },
+  followUpItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.neutral[200],
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  dateColumn: {
+    width: 50,
+    alignItems: 'center',
+  },
+  dateNumber: {
+    fontWeight: 'bold',
+    color: theme.colors.primary,
+    fontSize: 22,
+  },
+  dayName: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  itemDivider: {
+    width: 2,
+    height: 40,
+    backgroundColor: theme.colors.custom.neutral[200],
+    marginHorizontal: 12,
+  },
+  itemContent: {
+    flex: 1,
+  },
+  itemTitle: {
+    fontWeight: '600',
+    color: theme.colors.secondary,
+    marginBottom: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  statusText: {
+    color: 'white',
+    fontWeight: '600',
+  },
+});

@@ -1,0 +1,330 @@
+import React from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { Text } from '../../components/common/Text';
+import { theme } from '../../utils/theme';
+import { useAppSelector } from '../../hooks/redux';
+import { Ionicons } from '@expo/vector-icons';
+import dayjs from 'dayjs';
+
+export const LeaveDetailScreen = () => {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const route = useRoute<any>();
+  const leaveId = route.params?.leaveId;
+  
+  const { history } = useAppSelector((state) => state.leave);
+  const leaveItem = history.find((item) => item.id === leaveId) || {
+    id: '1',
+    type: 'Sick Leave',
+    startDate: '2025-03-16',
+    endDate: '2025-03-16',
+    startTime: 'Morning',
+    endTime: 'Afternoon',
+    status: 'Approved',
+    reason: 'นัดหมอถ่าย Xray กระดูกข้อมือ',
+    department: 'Software Development',
+    position: 'UXUI Designer',
+  };
+
+  const duration = dayjs(leaveItem.endDate).diff(dayjs(leaveItem.startDate), 'day') + 1;
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved': return '#22C55E';
+      case 'pending': return '#EAB308';
+      case 'rejected':
+      case 'cancel': return '#EF4444';
+      default: return theme.colors.custom.neutral[500];
+    }
+  };
+
+  // Mock approval data
+  const approvalData = {
+    requester: {
+      name: 'ศิวภัทร กรุงศรีเดชา',
+      date: '2025-03-15 09:13',
+    },
+    approver: {
+      name: 'ฐาปนัท มงคลภักดี',
+      status: 'Approved',
+      date: '2025-03-16 09:31',
+    },
+    cc: [
+      'สุพิฌญา ตั้งตระกูลเจริญ',
+      'อันยกานต์ เลิศวิทยา',
+      'กิตติเชษฐ์ อนงค์นัทธวีรัตน์',
+      'จักรภพ ตันฑการุณ',
+      'ฐาปนา อุดมเสก',
+    ],
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Dark Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="chevron-back" size={24} color="white" />
+        </TouchableOpacity>
+        <Text variant="labelLarge" style={styles.headerTitle}>Back</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+      >
+        {/* Leave Information Card */}
+        <View style={styles.card}>
+          <Text variant="labelLarge" style={styles.sectionTitle}>Leave Information</Text>
+          
+          <View style={styles.infoRow}>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Department</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.department || 'Software Development'}</Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Position</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.position || 'UXUI Designer'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.infoRow}>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Start Date</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>
+                {dayjs(leaveItem.startDate).format('YYYY-MM-DD')} Morning
+              </Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>End Date</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>
+                {dayjs(leaveItem.endDate).format('YYYY-MM-DD')} Afternoon
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.infoRow}>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Duration</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>{duration} Day</Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Type of Leave</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.type}</Text>
+            </View>
+          </View>
+
+          <View style={{ marginTop: 12 }}>
+            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Reason of Leave</Text>
+            <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.reason}</Text>
+          </View>
+
+          {/* Images */}
+          <View style={{ marginTop: 12 }}>
+            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Image</Text>
+            <View style={styles.imagesRow}>
+              <View style={styles.imagePlaceholder}>
+                <Ionicons name="image-outline" size={32} color={theme.colors.custom.neutral[500]} />
+              </View>
+              <View style={styles.imagePlaceholder}>
+                <Ionicons name="image-outline" size={32} color={theme.colors.custom.neutral[500]} />
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Leave Approval Card */}
+        <View style={styles.card}>
+          <View style={styles.approvalHeader}>
+            <Text variant="labelLarge" style={styles.sectionTitle}>Leave Approval</Text>
+            <TouchableOpacity style={styles.closeButton}>
+              <Ionicons name="close" size={20} color="white" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Approval Timeline */}
+          <View style={styles.timeline}>
+            {/* Requester */}
+            <View style={styles.timelineItem}>
+              <View style={styles.timelineDot} />
+              <View style={styles.timelineLine} />
+              <View style={styles.timelineContent}>
+                <Text variant="labelSmall" color={theme.colors.primary}>Requester</Text>
+                <View style={styles.timelineRow}>
+                  <Text variant="bodyMedium" style={{ flex: 1 }}>{approvalData.requester.name}</Text>
+                  <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>
+                    {approvalData.requester.date}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Approval */}
+            <View style={styles.timelineItem}>
+              <View style={styles.timelineDot} />
+              <View style={styles.timelineLine} />
+              <View style={styles.timelineContent}>
+                <Text variant="labelSmall" color={theme.colors.primary}>Approval</Text>
+                <View style={styles.timelineRow}>
+                  <Text variant="bodyMedium" style={{ flex: 1 }}>{approvalData.approver.name}</Text>
+                  <View style={[styles.statusBadge, { backgroundColor: getStatusColor(approvalData.approver.status) }]}>
+                    <Text variant="labelSmall" style={{ color: 'white' }}>{approvalData.approver.status}</Text>
+                  </View>
+                  <Text variant="labelSmall" color={theme.colors.custom.neutral[500]} style={{ marginLeft: 8 }}>
+                    {approvalData.approver.date}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* CC */}
+            <View style={styles.timelineItem}>
+              <View style={styles.timelineDot} />
+              <View style={styles.timelineContent}>
+                <Text variant="labelSmall" color={theme.colors.primary}>
+                  CC to {approvalData.cc.length} person
+                </Text>
+                <View style={styles.ccGrid}>
+                  {approvalData.cc.map((name, index) => (
+                    <Text key={index} variant="bodySmall" style={styles.ccName}>{name}</Text>
+                  ))}
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF5F0',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    backgroundColor: theme.colors.secondary,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  card: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: theme.colors.primary,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  infoItem: {
+    flex: 1,
+  },
+  infoValue: {
+    marginTop: 4,
+    fontWeight: '500',
+    color: theme.colors.secondary,
+  },
+  imagesRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  imagePlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    backgroundColor: theme.colors.custom.neutral[100],
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  approvalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  closeButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  timeline: {
+    paddingLeft: 8,
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  timelineDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: theme.colors.primary,
+    marginTop: 4,
+  },
+  timelineLine: {
+    position: 'absolute',
+    left: 4,
+    top: 14,
+    bottom: -16,
+    width: 2,
+    backgroundColor: theme.colors.primary,
+  },
+  timelineContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    flexWrap: 'wrap',
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    marginLeft: 8,
+  },
+  ccGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+    gap: 8,
+  },
+  ccName: {
+    width: '48%',
+    color: theme.colors.secondary,
+  },
+});
