@@ -7,80 +7,86 @@ import { theme } from '../../utils/theme';
 import { attendanceApi } from '../../api/attendance.api';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+import { useLanguage } from '../../utils/i18n';
+import 'dayjs/locale/th';
 const { width } = Dimensions.get('window');
 const DAY_SIZE = (width - 80) / 7;
 
-// Mock attendance data - will show clock in/out or leave for each day
-const mockAttendanceData: Record<string, {
-  type: 'work' | 'leave' | 'holiday' | 'absent';
-  clockIn?: string;
-  clockOut?: string;
-  leaveType?: string;
-  leaveReason?: string;
-  holidayName?: string;
-  status?: 'ontime' | 'late' | 'early';
-  location?: string;
-}> = {
-  '2026-02-01': { type: 'work', clockIn: '08:55', clockOut: '18:05', status: 'ontime', location: 'ถนนแจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210' },
-  '2026-02-02': { type: 'work', clockIn: '09:15', clockOut: '18:30', status: 'late', location: 'ถนนแจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210' },
-  '2026-01-28': { type: 'work', clockIn: '08:50', clockOut: '18:00', status: 'ontime', location: 'ถนนแจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210' },
-  '2026-01-29': { type: 'work', clockIn: '09:00', clockOut: '18:10', status: 'ontime', location: 'ถนนแจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210' },
-  '2026-01-30': { type: 'work', clockIn: '08:45', clockOut: '18:00', status: 'ontime', location: 'ถนนแจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210' },
-  '2026-02-05': { type: 'leave', leaveType: 'Sick Leave', leaveReason: 'ไม่สบาย' },
-  '2026-02-10': { type: 'absent' },
-  '2026-04-14': { type: 'leave', leaveType: 'Annual Leave', leaveReason: 'พักผ่อน' },
-  '2026-04-15': { type: 'leave', leaveType: 'Annual Leave', leaveReason: 'พักผ่อน' },
-};
 
 // Mock yearly holidays (2026)
 const yearlyHolidays = [
-  { date: '2026-01-01', name: "New Year's Day", nameTH: 'วันขึ้นปีใหม่' },
-  { date: '2026-02-17', name: 'Makha Bucha Day', nameTH: 'วันมาฆบูชา' },
-  { date: '2026-04-06', name: 'Chakri Memorial Day', nameTH: 'วันจักรี' },
-  { date: '2026-04-13', name: 'Songkran Festival', nameTH: 'วันสงกรานต์' },
-  { date: '2026-04-14', name: 'Songkran Festival', nameTH: 'วันสงกรานต์' },
-  { date: '2026-04-15', name: 'Songkran Festival', nameTH: 'วันสงกรานต์' },
-  { date: '2026-05-01', name: 'National Labor Day', nameTH: 'วันแรงงานแห่งชาติ' },
-  { date: '2026-05-04', name: 'Coronation Day', nameTH: 'วันฉัตรมงคล' },
-  { date: '2026-05-11', name: 'Visakha Bucha Day', nameTH: 'วันวิสาขบูชา' },
-  { date: '2026-06-03', name: "Queen's Birthday", nameTH: 'วันเฉลิมพระชนมพรรษา สมเด็จพระราชินี' },
-  { date: '2026-07-09', name: 'Asanha Bucha Day', nameTH: 'วันอาสาฬหบูชา' },
-  { date: '2026-07-10', name: 'Buddhist Lent Day', nameTH: 'วันเข้าพรรษา' },
-  { date: '2026-07-28', name: "King's Birthday", nameTH: 'วันเฉลิมพระชนมพรรษา รัชกาลที่ 10' },
-  { date: '2026-08-12', name: "Mother's Day", nameTH: 'วันแม่แห่งชาติ' },
-  { date: '2026-10-13', name: 'King Bhumibol Memorial Day', nameTH: 'วันคล้ายวันสวรรคต ร.9' },
-  { date: '2026-10-23', name: 'Chulalongkorn Day', nameTH: 'วันปิยมหาราช' },
-  { date: '2026-12-05', name: "Father's Day", nameTH: 'วันพ่อแห่งชาติ' },
-  { date: '2026-12-10', name: 'Constitution Day', nameTH: 'วันรัฐธรรมนูญ' },
-  { date: '2026-12-31', name: "New Year's Eve", nameTH: 'วันสิ้นปี' },
+  { date: '2026-01-01', key: "newYear" },
+  { date: '2026-02-17', key: 'makhaBucha' },
+  { date: '2026-04-06', key: 'chakri' },
+  { date: '2026-04-13', key: 'songkran' },
+  { date: '2026-04-14', key: 'songkran' },
+  { date: '2026-04-15', key: 'songkran' },
+  { date: '2026-05-01', key: 'laborDay' },
+  { date: '2026-05-04', key: 'coronationDay' },
+  { date: '2026-05-11', key: 'visakhaBucha' },
+  { date: '2026-06-03', key: "queensBirthday" },
+  { date: '2026-07-09', key: 'asanhaBucha' },
+  { date: '2026-07-10', key: 'buddhistLent' },
+  { date: '2026-07-28', key: "kingsBirthday" },
+  { date: '2026-08-12', key: "mothersDay" },
+  { date: '2026-10-13', key: 'kingBhumibol' },
+  { date: '2026-10-23', key: 'chulalongkorn' },
+  { date: '2026-12-05', key: "fathersDay" },
+  { date: '2026-12-10', key: 'constitution' },
+  { date: '2026-12-31', key: "newYearsEve" },
 ];
 
 export const AttendanceScreen = () => {
+  const { t, locale } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [currentMonth, setCurrentMonth] = useState(dayjs());
   const [selectedDate, setSelectedDate] = useState(dayjs().format('YYYY-MM-DD'));
+
+  const WEEKDAYS = locale === 'th'
+    ? ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const [viewMode, setViewMode] = useState<'attendance' | 'calendar'>('attendance');
   const [loading, setLoading] = useState(false);
+  const [attendanceData, setAttendanceData] = useState<Record<string, any>>({});
 
   // Stats calculation
   const stats = useMemo(() => {
     let absent = 0, late = 0, earlyLeave = 0, offSite = 0;
-    Object.values(mockAttendanceData).forEach((record) => {
-      if (record.type === 'absent') absent++;
-      else if (record.status === 'late') late++;
-      else if (record.status === 'early') earlyLeave++;
+    Object.values(attendanceData).forEach((record: any) => {
+      if (record.status === 'Absent') absent++;
+      else if (record.status === 'Late') late++;
+      // else if (record.status === 'early') earlyLeave++; 
     });
     return { absent, late, earlyLeave, offSite };
-  }, []);
+  }, [attendanceData]);
 
   const fetchAttendance = async () => {
     setLoading(true);
     try {
-      // In real app, fetch from API
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const data = await attendanceApi.getMonthlyAttendance(currentMonth.format('YYYY-MM'));
+      // Transform data to match screen needs
+      // The API returns Record<string, { status, timeIn, timeOut }>
+      // We need to map it to local format
+      const mapped: Record<string, any> = {};
+      Object.keys(data).forEach(date => {
+        const item = data[date];
+        let type = 'work';
+        if (item.status === 'Absent') type = 'absent';
+        if (item.status === 'Leave') type = 'leave';
+
+        mapped[date] = {
+          type: type,
+          clockIn: item.timeIn !== '-' ? item.timeIn : undefined,
+          clockOut: item.timeOut !== '-' ? item.timeOut : undefined,
+          status: item.status === 'Late' ? 'late' : 'ontime',
+          // Default location for now as backend might not return it in monthly summary yet
+          location: item.timeIn !== '-' ? 'Telecorp HQ' : undefined
+        };
+      });
+      setAttendanceData(mapped);
+    } catch (error) {
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -111,9 +117,9 @@ export const AttendanceScreen = () => {
   const isSelected = (date: dayjs.Dayjs) => date.format('YYYY-MM-DD') === selectedDate;
 
   const getDateIndicator = (dateStr: string) => {
-    const record = mockAttendanceData[dateStr];
+    const record = attendanceData[dateStr];
     const holiday = yearlyHolidays.find(h => h.date === dateStr);
-    
+
     if (holiday) return { color: '#3B82F6', type: 'holiday' };
     if (record?.type === 'leave') return { color: '#22C55E', type: 'leave' };
     if (record?.type === 'absent') return { color: '#EF4444', type: 'absent' };
@@ -122,7 +128,7 @@ export const AttendanceScreen = () => {
     return null;
   };
 
-  const getSelectedRecord = () => mockAttendanceData[selectedDate] || null;
+  const getSelectedRecord = () => attendanceData[selectedDate] || null;
   const getSelectedHoliday = () => yearlyHolidays.find(h => h.date === selectedDate);
 
   const prevMonth = () => setCurrentMonth(currentMonth.subtract(1, 'month'));
@@ -146,8 +152,8 @@ export const AttendanceScreen = () => {
           <View style={styles.holidayBanner}>
             <Ionicons name="calendar" size={24} color="#3B82F6" />
             <View style={{ marginLeft: 12, flex: 1 }}>
-              <Text variant="titleMedium" style={styles.holidayTitle}>{holiday.nameTH}</Text>
-              <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{holiday.name}</Text>
+              <Text variant="titleMedium" style={styles.holidayTitle}>{t(holiday.key)}</Text>
+              <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('holiday')}</Text>
             </View>
           </View>
         </View>
@@ -179,8 +185,8 @@ export const AttendanceScreen = () => {
           <View style={styles.absentBanner}>
             <Ionicons name="close-circle" size={24} color="#EF4444" />
             <View style={{ marginLeft: 12, flex: 1 }}>
-              <Text variant="titleMedium" style={{ color: '#EF4444' }}>Absent</Text>
-              <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>No clock-in record for this day</Text>
+              <Text variant="titleMedium" style={{ color: '#EF4444' }}>{t('absent')}</Text>
+              <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('noClockIn')}</Text>
             </View>
           </View>
         </View>
@@ -195,15 +201,15 @@ export const AttendanceScreen = () => {
             <Text variant="bodyMedium" color={theme.colors.secondary}>Telecorp co. ltd</Text>
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>09:00 - 18:00</Text>
           </View>
-          
+
           <View style={styles.timeRow}>
-            <Text variant="bodyLarge" style={styles.timeLabel}>Clock In Time:</Text>
+            <Text variant="bodyLarge" style={styles.timeLabel}>{t('clockInTime')}:</Text>
             <Text variant="titleLarge" style={StyleSheet.flatten([styles.timeValue, record.status === 'late' ? { color: '#EAB308' } : {}])}>
               {record.clockIn}
             </Text>
             {record.status === 'late' && (
               <View style={styles.lateBadge}>
-                <Text variant="labelSmall" color="white">Late</Text>
+                <Text variant="labelSmall" color="white">{t('late')}</Text>
               </View>
             )}
           </View>
@@ -217,7 +223,7 @@ export const AttendanceScreen = () => {
           <View style={styles.divider} />
 
           <View style={styles.timeRow}>
-            <Text variant="bodyLarge" style={styles.timeLabel}>Clock Out Time:</Text>
+            <Text variant="bodyLarge" style={styles.timeLabel}>{t('clockOutTime')}:</Text>
             <Text variant="titleLarge" style={styles.timeValue}>
               {record.clockOut}
             </Text>
@@ -238,7 +244,7 @@ export const AttendanceScreen = () => {
         <View style={styles.emptyRecord}>
           <Ionicons name="calendar-outline" size={32} color={theme.colors.custom.neutral[500]} />
           <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 8 }}>
-            No record for {dayjs(selectedDate).format('D MMMM YYYY')}
+            {t('noRecordFor')} {dayjs(selectedDate).locale(locale).format('D MMMM YYYY')}
           </Text>
         </View>
       </View>
@@ -253,11 +259,11 @@ export const AttendanceScreen = () => {
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
         <Text variant="labelLarge" style={styles.headerTitle}>
-          {viewMode === 'attendance' ? 'Attendance' : 'Calendar'}
+          {viewMode === 'attendance' ? t('attendanceTitle') : t('calendar')}
         </Text>
         <TouchableOpacity onPress={toggleView}>
           <Text variant="labelMedium" style={styles.switchButton}>
-            Switch To {viewMode === 'attendance' ? 'Calendar' : 'Attendance'}
+            {t('switchTo')} {viewMode === 'attendance' ? t('calendar') : t('attendanceTitle')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -276,10 +282,10 @@ export const AttendanceScreen = () => {
             </TouchableOpacity>
             <View style={styles.monthTitle}>
               <Text variant="titleLarge" style={styles.monthName}>
-                {currentMonth.format('MMMM')}
+                {currentMonth.locale(locale).format('MMMM')}
               </Text>
               <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                {currentMonth.format(' YYYY')}
+                {currentMonth.locale(locale).format(' YYYY')}
               </Text>
             </View>
             <TouchableOpacity style={styles.navButton} onPress={nextMonth}>
@@ -292,19 +298,19 @@ export const AttendanceScreen = () => {
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
                 <Text variant="titleMedium" color={theme.colors.primary}>{stats.absent}</Text>
-                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>ABSENT</Text>
+                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('absent').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
                 <Text variant="titleMedium" color="#EF4444">{stats.late}</Text>
-                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>LATE</Text>
+                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('late').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
                 <Text variant="titleMedium" color={theme.colors.primary}>{stats.earlyLeave}</Text>
-                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>EARLY LEAVE</Text>
+                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('earlyLeave').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
                 <Text variant="titleMedium" color={theme.colors.primary}>{stats.offSite}</Text>
-                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>OFF-site</Text>
+                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('offSite').toUpperCase()}</Text>
               </View>
             </View>
           )}
@@ -312,9 +318,9 @@ export const AttendanceScreen = () => {
           {/* Weekday Headers */}
           <View style={styles.weekdayRow}>
             {WEEKDAYS.map((day, i) => (
-              <Text 
-                key={day} 
-                variant="labelSmall" 
+              <Text
+                key={day}
+                variant="labelSmall"
                 style={StyleSheet.flatten([styles.weekdayText, i === 0 && styles.sundayText])}
               >
                 {day}
@@ -373,32 +379,32 @@ export const AttendanceScreen = () => {
           // Calendar mode: Show upcoming holidays only (filter out past dates)
           <View style={styles.holidayListCard}>
             <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={styles.holidayListTitle}>
-              Upcoming Holidays {currentMonth.format('YYYY')}
+              {t('upcomingHolidays')} {currentMonth.locale(locale).format('YYYY')}
             </Text>
             {yearlyHolidays
               .filter(holiday => dayjs(holiday.date).isAfter(dayjs().subtract(1, 'day')))
               .map((holiday, index) => (
-              <TouchableOpacity 
-                key={index} 
-                style={styles.holidayRow}
-                onPress={() => {
-                  setSelectedDate(holiday.date);
-                  setCurrentMonth(dayjs(holiday.date));
-                }}
-              >
-                <View style={styles.holidayDot} />
-                <Text variant="bodyMedium" color={theme.colors.custom.neutral[600]} style={styles.holidayDate}>
-                  {dayjs(holiday.date).format('DD/M/YYYY')}
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyMedium" style={styles.holidayName}>{holiday.nameTH}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
+                <TouchableOpacity
+                  key={index}
+                  style={styles.holidayRow}
+                  onPress={() => {
+                    setSelectedDate(holiday.date);
+                    setCurrentMonth(dayjs(holiday.date));
+                  }}
+                >
+                  <View style={styles.holidayDot} />
+                  <Text variant="bodyMedium" color={theme.colors.custom.neutral[600]} style={styles.holidayDate}>
+                    {dayjs(holiday.date).format('DD/M/YYYY')}
+                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyMedium" style={styles.holidayName}>{t(holiday.key)}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
             {yearlyHolidays.filter(holiday => dayjs(holiday.date).isAfter(dayjs().subtract(1, 'day'))).length === 0 && (
               <View style={styles.emptyHolidays}>
                 <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                  No upcoming holidays this year
+                  {t('noUpcomingHolidays')}
                 </Text>
               </View>
             )}

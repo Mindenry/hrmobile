@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { fetchNotifications, markRead, markAllRead } from '../../store/slices/notificationSlice';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
+import { useLanguage } from '../../utils/i18n';
 
 type NotificationType = 'info' | 'warning' | 'approval';
 
@@ -31,6 +32,7 @@ const getTypeFromTitle = (title: string): NotificationType => {
 };
 
 export const NotificationScreen = () => {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { items, isLoading } = useAppSelector(state => state.notification);
@@ -59,7 +61,7 @@ export const NotificationScreen = () => {
     const isRead = item.read;
 
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.item, !isRead && styles.unread]}
         onPress={() => handleMarkRead(item.id, item.read)}
         activeOpacity={0.7}
@@ -85,7 +87,7 @@ export const NotificationScreen = () => {
     <View style={styles.container}>
       {/* Dark Header */}
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <Text variant="titleLarge" style={styles.headerTitle}>Notification</Text>
+        <Text variant="titleLarge" style={styles.headerTitle}>{t('notification')}</Text>
       </View>
 
       {/* Search Bar */}
@@ -94,7 +96,7 @@ export const NotificationScreen = () => {
           <Ionicons name="search-outline" size={20} color={theme.colors.custom.neutral[500]} />
           <TextInput
             style={styles.searchInput}
-            placeholder="ค้นหา"
+            placeholder={t('search')}
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={searchQuery}
             onChangeText={setSearchQuery}

@@ -9,20 +9,36 @@ import { fetchLeaveData } from '../../store/slices/leaveSlice';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 
+import { useLanguage } from '../../utils/i18n';
+
 interface GroupedHistory {
   month: string;
   items: any[];
 }
 
-const statusOptions = ['All Status', 'Approved', 'Pending', 'Rejected', 'Cancelled'];
-const typeOptions = ['All Type', 'Sick Leave', 'Leave', 'Holiday Leave', 'Business Leave'];
-
 export const LeaveHistoryScreen = () => {
+  const { t, locale } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const { history, isLoading } = useAppSelector((state) => state.leave);
-  
+
+  const statusOptions = [
+    { value: 'All Status', label: t('allStatus') },
+    { value: 'Approved', label: t('approved') },
+    { value: 'Pending', label: t('pendingApproval') },
+    { value: 'Rejected', label: t('rejected') },
+    { value: 'Cancelled', label: t('cancelled') },
+  ];
+
+  const typeOptions = [
+    { value: 'All Type', label: t('allType') },
+    { value: 'Sick Leave', label: t('sickLeave') },
+    { value: 'Leave', label: t('leave') },
+    { value: 'Holiday Leave', label: t('holidayLeave') },
+    { value: 'Business Leave', label: t('businessLeave') },
+  ];
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('All Status');
   const [selectedType, setSelectedType] = useState('All Type');
@@ -40,30 +56,30 @@ export const LeaveHistoryScreen = () => {
 
   // Filter history
   const filteredHistory = history.filter((item) => {
-    const matchesSearch = !searchQuery || 
+    const matchesSearch = !searchQuery ||
       item.reason?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.type?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesStatus = selectedStatus === 'All Status' || 
+
+    const matchesStatus = selectedStatus === 'All Status' ||
       item.status?.toLowerCase() === selectedStatus.toLowerCase();
-    
-    const matchesType = selectedType === 'All Type' || 
+
+    const matchesType = selectedType === 'All Type' ||
       item.type?.toLowerCase().includes(selectedType.toLowerCase());
-    
+
     return matchesSearch && matchesStatus && matchesType;
   });
 
   // Group by month
   const groupedHistory: GroupedHistory[] = filteredHistory.reduce((groups: GroupedHistory[], item) => {
-    const monthKey = dayjs(item.startDate).format('MMMM, YYYY');
+    const monthKey = dayjs(item.startDate).locale(locale).format('MMMM, YYYY');
     const existingGroup = groups.find((g) => g.month === monthKey);
-    
+
     if (existingGroup) {
       existingGroup.items.push(item);
     } else {
       groups.push({ month: monthKey, items: [item] });
     }
-    
+
     return groups;
   }, []);
 
@@ -85,7 +101,7 @@ export const LeaveHistoryScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>Leave History</Text>
+        <Text variant="labelLarge" style={styles.headerTitle}>{t('leaveHistory')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -95,7 +111,7 @@ export const LeaveHistoryScreen = () => {
           <Ionicons name="search" size={20} color={theme.colors.custom.neutral[500]} />
           <TextInput
             style={styles.searchInput}
-            placeholder="ค้นหา"
+            placeholder={t('search')}
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -104,25 +120,29 @@ export const LeaveHistoryScreen = () => {
 
         {/* Filter Dropdowns */}
         <View style={styles.dropdownRow}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.dropdown}
             onPress={() => {
               setShowStatusPicker(!showStatusPicker);
               setShowTypePicker(false);
             }}
           >
-            <Text variant="bodySmall" style={styles.dropdownText}>{selectedStatus}</Text>
+            <Text variant="bodySmall" style={styles.dropdownText}>
+              {statusOptions.find(o => o.value === selectedStatus)?.label || selectedStatus}
+            </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.custom.neutral[500]} />
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.dropdown}
             onPress={() => {
               setShowTypePicker(!showTypePicker);
               setShowStatusPicker(false);
             }}
           >
-            <Text variant="bodySmall" style={styles.dropdownText}>{selectedType}</Text>
+            <Text variant="bodySmall" style={styles.dropdownText}>
+              {typeOptions.find(o => o.value === selectedType)?.label || selectedType}
+            </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.custom.neutral[500]} />
           </TouchableOpacity>
         </View>
@@ -131,15 +151,15 @@ export const LeaveHistoryScreen = () => {
         {showStatusPicker && (
           <View style={styles.pickerOptions}>
             {statusOptions.map((option) => (
-              <TouchableOpacity 
-                key={option}
+              <TouchableOpacity
+                key={option.value}
                 style={styles.pickerOption}
                 onPress={() => {
-                  setSelectedStatus(option);
+                  setSelectedStatus(option.value);
                   setShowStatusPicker(false);
                 }}
               >
-                <Text variant="bodySmall">{option}</Text>
+                <Text variant="bodySmall">{option.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -149,22 +169,22 @@ export const LeaveHistoryScreen = () => {
         {showTypePicker && (
           <View style={styles.pickerOptions}>
             {typeOptions.map((option) => (
-              <TouchableOpacity 
-                key={option}
+              <TouchableOpacity
+                key={option.value}
                 style={styles.pickerOption}
                 onPress={() => {
-                  setSelectedType(option);
+                  setSelectedType(option.value);
                   setShowTypePicker(false);
                 }}
               >
-                <Text variant="bodySmall">{option}</Text>
+                <Text variant="bodySmall">{option.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
         )}
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchData} />}
@@ -173,22 +193,22 @@ export const LeaveHistoryScreen = () => {
           <View style={styles.emptyState}>
             <Ionicons name="document-text-outline" size={48} color={theme.colors.custom.neutral[500]} />
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
-              No leave history found
+              {t('noLeaveHistory')}
             </Text>
           </View>
         ) : (
           groupedHistory.map((group) => (
             <View key={group.month} style={styles.monthSection}>
               <Text variant="labelLarge" style={styles.monthTitle}>{group.month}</Text>
-              
+
               {group.items.map((item) => {
                 const startDay = dayjs(item.startDate).format('D');
                 const endDay = dayjs(item.endDate).format('D');
                 const dayDisplay = startDay === endDay ? startDay : `${startDay}-${endDay}`;
-                const dayOfWeek = dayjs(item.startDate).format('ddd').toUpperCase();
+                const dayOfWeek = dayjs(item.startDate).locale(locale).format('ddd').toUpperCase();
 
                 return (
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     key={item.id}
                     style={styles.historyItem}
                     onPress={() => {
@@ -207,7 +227,7 @@ export const LeaveHistoryScreen = () => {
                     <View style={styles.itemDivider} />
                     <View style={styles.itemContent}>
                       <Text variant="bodyLarge" style={styles.itemTitle}>
-                        {item.type}
+                        {typeOptions.find(o => o.value === item.type)?.label || item.type}
                       </Text>
                       <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
                         {item.reason}
@@ -215,7 +235,7 @@ export const LeaveHistoryScreen = () => {
                     </View>
                     <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
                       <Text variant="labelSmall" style={styles.statusText}>
-                        {item.status}
+                        {statusOptions.find(o => o.value === item.status)?.label || item.status}
                       </Text>
                     </View>
                   </TouchableOpacity>

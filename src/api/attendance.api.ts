@@ -1,32 +1,90 @@
+import client from '../services/api/client';
+
+export interface AttendanceRecord {
+  id: number;
+  date: string;
+  clockIn?: string;
+  clockOut?: string;
+  status: 'Present' | 'Late' | 'Absent' | 'Leave' | 'Holiday';
+  location?: {
+    lat: number;
+    lng: number;
+    address: string;
+  };
+  workHours?: number;
+}
+
+export interface ClockInResponse {
+  success: boolean;
+  message: string;
+  data?: AttendanceRecord;
+}
+
 export const attendanceApi = {
-  clockIn: async (data: any) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true, message: 'Clocked In Successfully' });
-      }, 2000);
-    });
+  clockIn: async (location: { lat: number; lng: number; address: string }): Promise<ClockInResponse> => {
+    try {
+      const response = await client.post('/attendance/clock-in', location);
+      return {
+        success: true,
+        message: response.data.status === 'LATE' ? 'เข้างานสาย' : 'ลงเวลาเข้างานสำเร็จ',
+        data: response.data,
+      };
+    } catch (error: any) {
+      return { success: false, message: error.response?.data?.message || 'Clock in failed' };
+    }
   },
-  clockOut: async (data: any) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true, message: 'Clocked Out Successfully' });
-      }, 2000);
-    });
+
+  clockOut: async (): Promise<ClockInResponse> => {
+    try {
+      const response = await client.post('/attendance/clock-out');
+      return {
+        success: true,
+        message: 'ลงเวลาออกงานสำเร็จ',
+        data: response.data,
+      };
+    } catch (error: any) {
+      return { success: false, message: error.response?.data?.message || 'Clock out failed' };
+    }
   },
-  getMonthlyAttendance: async (month: string) => {
-    return new Promise<any>((resolve) => {
-      setTimeout(() => {
-        // Mock data for the calendar
-        resolve({
-          '2026-01-05': { status: 'Ontime', timeIn: '08:25', timeOut: '17:30' },
-          '2026-01-06': { status: 'Ontime', timeIn: '08:28', timeOut: '17:35' },
-          '2026-01-07': { status: 'Late', timeIn: '08:45', timeOut: '17:30' },
-          '2026-01-08': { status: 'Absent', timeIn: '-', timeOut: '-' },
-          '2026-01-09': { status: 'Global Leave', timeIn: '-', timeOut: '-' },
-          '2026-01-12': { status: 'Ontime', timeIn: '08:20', timeOut: '17:30' },
-          '2026-03-16': { status: 'Ontime', timeIn: '08:30', timeOut: '--:--' }, // Today roughly 
-        });
-      }, 1000);
-    });
+
+  getTodayAttendance: async (): Promise<AttendanceRecord | null> => {
+    try {
+      const response = await client.get('/attendance/today');
+      return response.data;
+    } catch (error) {
+      return null;
+    }
+  },
+
+  getHistory: async (): Promise<AttendanceRecord[]> => {
+    try {
+      const response = await client.get('/attendance/history');
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  },
+
+  getMonthlyAttendance: async (month: string): Promise<Record<string, any>> => {
+    // This logic might need backend support for efficiency, but reusing history for now
+    try {
+      const response = await client.get('/attendance/history'); // Potentially need ?month= param
+      const history: any[] = response.data;
+      const result: Record<string, any> = {};
+
+      history.forEach(record => {
+        // record.date is "2024-06-01T00:00:00.000Z"
+        const dateStr = record.date.split('T')[0];
+        result[dateStr] = {
+          status: record.status === 'PRESENT' ? 'Ontime' : record.status === 'LATE' ? 'Late' : record.status,
+          timeIn: record.clockIn ? new Date(record.clockIn).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-',
+          timeOut: record.clockOut ? new Date(record.clockOut).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-',
+        };
+      });
+
+      return result;
+    } catch (error) {
+      return {};
+    }
   },
 };

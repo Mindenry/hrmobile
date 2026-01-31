@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
-import { logout } from '../../store/slices/authSlice';
+import { logout, setUser } from '../../store/slices/authSlice';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomAlert } from '../../components/common/CustomAlert';
+import { userApi } from '../../api/user.api';
+import { useLanguage } from '../../utils/i18n';
 
 type MenuItemType = {
   icon: string;
@@ -25,12 +27,12 @@ export const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(state => state.auth);
-  
+  const { t, locale, changeLanguage } = useLanguage();
+
   // States for modals
   const [showPersonalInfo, setShowPersonalInfo] = useState(false);
   const [showSecurityPass, setShowSecurityPass] = useState(false);
   const [showLanguage, setShowLanguage] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState('th');
   const [showAlert, setShowAlert] = useState(false);
   const [alertConfig, setAlertConfig] = useState({ type: 'success' as 'success' | 'error', message: '' });
 
@@ -58,7 +60,7 @@ export const ProfileScreen = () => {
 
   const handleChangePassword = () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setAlertConfig({ type: 'error', message: 'กรุณากรอกข้อมูลให้ครบถ้วน' });
+      setAlertConfig({ type: 'error', message: t('fillAllFields') });
       setShowAlert(true);
       return;
     }
@@ -68,12 +70,12 @@ export const ProfileScreen = () => {
       return;
     }
     if (newPassword.length < 8) {
-      setAlertConfig({ type: 'error', message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร' });
+      setAlertConfig({ type: 'error', message: t('passwordCondition') });
       setShowAlert(true);
       return;
     }
     // Success
-    setAlertConfig({ type: 'success', message: 'เปลี่ยนรหัสผ่านสำเร็จ' });
+    setAlertConfig({ type: 'success', message: t('changePasswordSuccess') });
     setShowAlert(true);
     setShowSecurityPass(false);
     setCurrentPassword('');
@@ -148,21 +150,21 @@ export const ProfileScreen = () => {
   const menuItems: MenuItemType[] = [
     {
       icon: 'person-outline',
-      label: 'Personal Information',
-      labelTH: 'ข้อมูลส่วนตัว',
+      label: t('personalInfo'),
+      labelTH: 'ข้อมูลส่วนตัว', // Removing this as we use t() now
       onPress: () => setShowPersonalInfo(true),
     },
     {
       icon: 'lock-closed-outline',
-      label: 'Security Pass',
+      label: t('security'),
       labelTH: 'เปลี่ยนรหัสผ่าน',
       onPress: () => setShowSecurityPass(true),
     },
     {
       icon: 'globe-outline',
-      label: 'Language',
+      label: t('language'),
       labelTH: 'ภาษา',
-      value: selectedLanguage === 'th' ? 'ไทย' : 'English',
+      value: locale === 'th' ? 'ไทย' : 'English',
       onPress: () => setShowLanguage(true),
     },
   ];
@@ -197,14 +199,14 @@ export const ProfileScreen = () => {
       </View>
 
       {/* Content */}
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         {/* Menu Card */}
         <View style={styles.menuCard}>
-          <Text variant="labelMedium" style={styles.menuTitle}>ACCOUNT SETTINGS</Text>
+          <Text variant="labelMedium" style={styles.menuTitle}>{t('settings').toUpperCase()}</Text>
           {menuItems.map((item, index) => (
             <TouchableOpacity
               key={index}
@@ -219,8 +221,7 @@ export const ProfileScreen = () => {
                 <Ionicons name={item.icon as any} size={22} color={theme.colors.primary} />
               </View>
               <View style={styles.menuTextContainer}>
-                <Text variant="bodyLarge" style={styles.menuLabel}>{item.labelTH}</Text>
-                <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{item.label}</Text>
+                <Text variant="bodyLarge" style={styles.menuLabel}>{item.label}</Text>
               </View>
               <View style={styles.menuRight}>
                 {item.value && (
@@ -242,7 +243,7 @@ export const ProfileScreen = () => {
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
           <Ionicons name="log-out-outline" size={22} color="#EF4444" />
-          <Text variant="bodyLarge" style={styles.logoutText}>ออกจากระบบ</Text>
+          <Text variant="bodyLarge" style={styles.logoutText}>{t('logout')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -256,10 +257,10 @@ export const ProfileScreen = () => {
             }}>
               <Ionicons name="close" size={28} color={theme.colors.secondary} />
             </TouchableOpacity>
-            <Text variant="titleMedium" style={styles.modalTitle}>ข้อมูลส่วนตัว</Text>
+            <Text variant="titleMedium" style={styles.modalTitle}>{t('personalInfo')}</Text>
             <View style={{ width: 28 }} />
           </View>
-          
+
           <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
             <View style={styles.infoCard}>
               <View style={styles.infoAvatarSection}>
@@ -269,13 +270,13 @@ export const ProfileScreen = () => {
                   </Text>
                 </View>
               </View>
-              
-              <InfoRow label="ชื่อ-นามสกุล" value={`${user?.firstName} ${user?.lastName}`} />
-              <InfoRow label="อีเมล" value={user?.email || '-'} />
-              
+
+              <InfoRow label={t('myProfile')} value={`${user?.firstName} ${user?.lastName}`} />
+              <InfoRow label={t('email')} value={user?.email || '-'} />
+
               {/* Editable Phone Number - moved up */}
               <View style={styles.infoRowEditable}>
-                <Text variant="labelMedium" color={theme.colors.custom.neutral[500]}>เบอร์โทรศัพท์</Text>
+                <Text variant="labelMedium" color={theme.colors.custom.neutral[500]}>{t('phoneNumber')}</Text>
                 <View style={styles.phoneEditContainer}>
                   {isEditingPhone ? (
                     <TextInput
@@ -292,32 +293,43 @@ export const ProfileScreen = () => {
                       {phoneNumber.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}
                     </Text>
                   )}
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.editPhoneBtn}
-                    onPress={() => {
+                    onPress={async () => {
                       if (isEditingPhone) {
                         if (phoneNumber.length !== 10) {
-                          setAlertConfig({ type: 'error', message: 'กรุณากรอกเบอร์โทรศัพท์ 10 หลัก' });
-                          setShowAlert(true);
+                          Alert.alert('Error', 'กรุณากรอกเบอร์โทรศัพท์ 10 หลัก');
                           return;
                         }
-                        setIsEditingPhone(false);
-                        setAlertConfig({ type: 'success', message: 'บันทึกเบอร์โทรศัพท์แล้ว' });
-                        setShowAlert(true);
+
+                        try {
+                          if (user?.id) {
+                            const response = await userApi.updateProfile(parseInt(user.id), { phone: phoneNumber });
+                            if (response.success && response.user) {
+                              dispatch(setUser(response.user));
+                              setIsEditingPhone(false);
+                              Alert.alert('Success', 'บันทึกเบอร์โทรศัพท์เรียบร้อยแล้ว');
+                            } else {
+                              Alert.alert('Error', response.message || 'บันทึกข้อมูลไม่สำเร็จ');
+                            }
+                          }
+                        } catch (error) {
+                          Alert.alert('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+                        }
                       } else {
                         setIsEditingPhone(true);
                       }
                     }}
                   >
-                    <Ionicons 
-                      name={isEditingPhone ? "checkmark" : "pencil"} 
-                      size={18} 
-                      color={isEditingPhone ? "#22C55E" : theme.colors.primary} 
+                    <Ionicons
+                      name={isEditingPhone ? "checkmark" : "pencil"}
+                      size={18}
+                      color={isEditingPhone ? "#22C55E" : theme.colors.primary}
                     />
                   </TouchableOpacity>
                 </View>
               </View>
-              
+
               <InfoRow label="รหัสพนักงาน" value="EMP-001" />
               <InfoRow label="แผนก" value="Software Development" />
               <InfoRow label="ตำแหน่ง" value={user?.role || 'Employee'} />
@@ -325,10 +337,10 @@ export const ProfileScreen = () => {
             </View>
           </ScrollView>
         </View>
-      </Modal>
+      </Modal >
 
       {/* Security Pass Modal */}
-      <Modal visible={showSecurityPass} animationType="slide" presentationStyle="pageSheet">
+      < Modal visible={showSecurityPass} animationType="slide" presentationStyle="pageSheet" >
         <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={() => {
@@ -343,18 +355,18 @@ export const ProfileScreen = () => {
               <Ionicons name="close" size={28} color={theme.colors.secondary} />
             </TouchableOpacity>
             <Text variant="titleMedium" style={styles.modalTitle}>
-              {forgotPasswordMode !== 'none' ? 'รีเซ็ตรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
+              {forgotPasswordMode !== 'none' ? t('resetPassword') : t('changePassword')}
             </Text>
             <View style={{ width: 28 }} />
           </View>
-          
+
           <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
             <View style={styles.securityCard}>
               <View style={styles.securityIconContainer}>
-                <Ionicons 
-                  name={forgotPasswordMode !== 'none' ? "key-outline" : "shield-checkmark"} 
-                  size={48} 
-                  color={theme.colors.primary} 
+                <Ionicons
+                  name={forgotPasswordMode !== 'none' ? "key-outline" : "shield-checkmark"}
+                  size={48}
+                  color={theme.colors.primary}
                 />
               </View>
 
@@ -362,26 +374,26 @@ export const ProfileScreen = () => {
               {forgotPasswordMode === 'none' && (
                 <>
                   <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={styles.securityHint}>
-                    รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร
+                    {t('passwordCondition')}
                   </Text>
 
                   {/* Current Password */}
                   <View style={styles.inputGroup}>
-                    <Text variant="labelMedium" style={styles.inputLabel}>รหัสผ่านปัจจุบัน</Text>
+                    <Text variant="labelMedium" style={styles.inputLabel}>{t('currentPassword')}</Text>
                     <View style={styles.passwordInput}>
                       <TextInput
                         style={styles.input}
-                        placeholder="กรอกรหัสผ่านปัจจุบัน"
+                        placeholder={t('enterCurrentPassword')}
                         placeholderTextColor={theme.colors.custom.neutral[500]}
                         secureTextEntry={!showCurrentPassword}
                         value={currentPassword}
                         onChangeText={setCurrentPassword}
                       />
                       <TouchableOpacity onPress={() => setShowCurrentPassword(!showCurrentPassword)}>
-                        <Ionicons 
-                          name={showCurrentPassword ? 'eye-off-outline' : 'eye-outline'} 
-                          size={22} 
-                          color={theme.colors.custom.neutral[500]} 
+                        <Ionicons
+                          name={showCurrentPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={22}
+                          color={theme.colors.custom.neutral[500]}
                         />
                       </TouchableOpacity>
                     </View>
@@ -400,10 +412,10 @@ export const ProfileScreen = () => {
                         onChangeText={setNewPassword}
                       />
                       <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
-                        <Ionicons 
-                          name={showNewPassword ? 'eye-off-outline' : 'eye-outline'} 
-                          size={22} 
-                          color={theme.colors.custom.neutral[500]} 
+                        <Ionicons
+                          name={showNewPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={22}
+                          color={theme.colors.custom.neutral[500]}
                         />
                       </TouchableOpacity>
                     </View>
@@ -411,28 +423,28 @@ export const ProfileScreen = () => {
 
                   {/* Confirm Password */}
                   <View style={styles.inputGroup}>
-                    <Text variant="labelMedium" style={styles.inputLabel}>ยืนยันรหัสผ่านใหม่</Text>
+                    <Text variant="labelMedium" style={styles.inputLabel}>{t('confirmPassword')}</Text>
                     <View style={styles.passwordInput}>
                       <TextInput
                         style={styles.input}
-                        placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                        placeholder={t('enterConfirmPassword')}
                         placeholderTextColor={theme.colors.custom.neutral[500]}
                         secureTextEntry={!showConfirmPassword}
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
                       />
                       <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                        <Ionicons 
-                          name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'} 
-                          size={22} 
-                          color={theme.colors.custom.neutral[500]} 
+                        <Ionicons
+                          name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={22}
+                          color={theme.colors.custom.neutral[500]}
                         />
                       </TouchableOpacity>
                     </View>
                   </View>
 
                   <TouchableOpacity style={styles.saveButton} onPress={handleChangePassword}>
-                    <Text variant="labelLarge" style={styles.saveButtonText}>บันทึกรหัสผ่านใหม่</Text>
+                    <Text variant="labelLarge" style={styles.saveButtonText}>{t('saveNewPassword')}</Text>
                   </TouchableOpacity>
 
                   {/* Forgot Password Section */}
@@ -440,17 +452,17 @@ export const ProfileScreen = () => {
                     <View style={styles.forgotDivider}>
                       <View style={styles.dividerLine} />
                       <Text variant="labelSmall" color={theme.colors.custom.neutral[500]} style={styles.forgotDividerText}>
-                        ลืมรหัสผ่าน?
+                        {t('forgotPassword')}
                       </Text>
                       <View style={styles.dividerLine} />
                     </View>
-                    
+
                     <Text variant="bodySmall" color={theme.colors.custom.neutral[500]} style={styles.forgotHint}>
-                      เลือกช่องทางรับรหัส OTP
+                      {t('selectOTP')}
                     </Text>
 
                     {/* Email Option */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.forgotOption}
                       onPress={() => handleSendOTP('email')}
                     >
@@ -458,7 +470,7 @@ export const ProfileScreen = () => {
                         <Ionicons name="mail-outline" size={22} color={theme.colors.primary} />
                       </View>
                       <View style={styles.forgotTextContainer}>
-                        <Text variant="labelMedium" style={styles.forgotLabel}>ส่ง OTP ผ่านอีเมล</Text>
+                        <Text variant="labelMedium" style={styles.forgotLabel}>{t('sendOTPEmail')}</Text>
                         <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
                           {user?.email ? `${user.email.substring(0, 3)}***@${user.email.split('@')[1]}` : 'jo***@example.com'}
                         </Text>
@@ -467,7 +479,7 @@ export const ProfileScreen = () => {
                     </TouchableOpacity>
 
                     {/* Phone Option */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.forgotOption}
                       onPress={() => handleSendOTP('sms')}
                     >
@@ -475,7 +487,7 @@ export const ProfileScreen = () => {
                         <Ionicons name="phone-portrait-outline" size={22} color={theme.colors.primary} />
                       </View>
                       <View style={styles.forgotTextContainer}>
-                        <Text variant="labelMedium" style={styles.forgotLabel}>ส่ง OTP ผ่าน SMS</Text>
+                        <Text variant="labelMedium" style={styles.forgotLabel}>{t('sendOTPSMS')}</Text>
                         <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
                           {phoneNumber.replace(/(\d{3})(\d{3})(\d{4})/, '$1-***-$3')}
                         </Text>
@@ -490,8 +502,8 @@ export const ProfileScreen = () => {
               {forgotPasswordMode !== 'none' && !otpVerified && (
                 <>
                   <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={styles.securityHint}>
-                    กรุณากรอกรหัส OTP 6 หลักที่ส่งไปยัง{'\n'}
-                    {forgotPasswordMode === 'email' 
+                    {t('enterOTP')} {'\n'}
+                    {forgotPasswordMode === 'email'
                       ? (user?.email ? `${user.email.substring(0, 3)}***@${user.email.split('@')[1]}` : 'jo***@example.com')
                       : phoneNumber.replace(/(\d{3})(\d{3})(\d{4})/, '$1-***-$3')
                     }
@@ -518,22 +530,22 @@ export const ProfileScreen = () => {
                   <View style={styles.otpCountdownContainer}>
                     {otpCountdown > 0 ? (
                       <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                        ส่ง OTP อีกครั้งใน {otpCountdown} วินาที
+                        {t('resendOTPIn')} {otpCountdown}
                       </Text>
                     ) : (
                       <TouchableOpacity onPress={() => handleSendOTP(forgotPasswordMode)}>
                         <Text variant="bodySmall" color={theme.colors.primary} style={{ fontWeight: '600' }}>
-                          ส่ง OTP อีกครั้ง
+                          {t('resendOTP')}
                         </Text>
                       </TouchableOpacity>
                     )}
                   </View>
 
                   <TouchableOpacity style={styles.saveButton} onPress={handleVerifyOTP}>
-                    <Text variant="labelLarge" style={styles.saveButtonText}>ยืนยัน OTP</Text>
+                    <Text variant="labelLarge" style={styles.saveButtonText}>{t('verifyOTP')}</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.backButton}
                     onPress={() => {
                       setForgotPasswordMode('none');
@@ -542,7 +554,7 @@ export const ProfileScreen = () => {
                   >
                     <Ionicons name="arrow-back" size={18} color={theme.colors.custom.neutral[500]} />
                     <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginLeft: 6 }}>
-                      กลับ
+                      {t('back')}
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -554,12 +566,12 @@ export const ProfileScreen = () => {
                   <View style={styles.otpSuccessBadge}>
                     <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
                     <Text variant="labelMedium" style={{ color: '#22C55E', marginLeft: 6 }}>
-                      ยืนยัน OTP สำเร็จ
+                      {t('otpVerified')}
                     </Text>
                   </View>
 
                   <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={styles.securityHint}>
-                    กรุณาตั้งรหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)
+                    {t('setupNewPassword')}
                   </Text>
 
                   {/* New Password */}
@@ -575,10 +587,10 @@ export const ProfileScreen = () => {
                         onChangeText={setNewPassword}
                       />
                       <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
-                        <Ionicons 
-                          name={showNewPassword ? 'eye-off-outline' : 'eye-outline'} 
-                          size={22} 
-                          color={theme.colors.custom.neutral[500]} 
+                        <Ionicons
+                          name={showNewPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={22}
+                          color={theme.colors.custom.neutral[500]}
                         />
                       </TouchableOpacity>
                     </View>
@@ -586,47 +598,47 @@ export const ProfileScreen = () => {
 
                   {/* Confirm Password */}
                   <View style={styles.inputGroup}>
-                    <Text variant="labelMedium" style={styles.inputLabel}>ยืนยันรหัสผ่านใหม่</Text>
+                    <Text variant="labelMedium" style={styles.inputLabel}>{t('confirmPassword')}</Text>
                     <View style={styles.passwordInput}>
                       <TextInput
                         style={styles.input}
-                        placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                        placeholder={t('enterConfirmPassword')}
                         placeholderTextColor={theme.colors.custom.neutral[500]}
                         secureTextEntry={!showConfirmPassword}
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
                       />
                       <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                        <Ionicons 
-                          name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'} 
-                          size={22} 
-                          color={theme.colors.custom.neutral[500]} 
+                        <Ionicons
+                          name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={22}
+                          color={theme.colors.custom.neutral[500]}
                         />
                       </TouchableOpacity>
                     </View>
                   </View>
 
                   <TouchableOpacity style={styles.saveButton} onPress={handleResetPasswordWithOTP}>
-                    <Text variant="labelLarge" style={styles.saveButtonText}>บันทึกรหัสผ่านใหม่</Text>
+                    <Text variant="labelLarge" style={styles.saveButtonText}>{t('saveNewPassword')}</Text>
                   </TouchableOpacity>
                 </>
               )}
             </View>
           </ScrollView>
         </View>
-      </Modal>
+      </Modal >
 
       {/* Language Modal */}
-      <Modal visible={showLanguage} animationType="slide" presentationStyle="pageSheet">
+      < Modal visible={showLanguage} animationType="slide" presentationStyle="pageSheet" >
         <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={() => setShowLanguage(false)}>
               <Ionicons name="close" size={28} color={theme.colors.secondary} />
             </TouchableOpacity>
-            <Text variant="titleMedium" style={styles.modalTitle}>เลือกภาษา</Text>
+            <Text variant="titleMedium" style={styles.modalTitle}>{t('selectLanguage')}</Text>
             <View style={{ width: 28 }} />
           </View>
-          
+
           <View style={styles.modalContent}>
             <View style={styles.languageCard}>
               {languages.map((lang) => (
@@ -636,11 +648,11 @@ export const ProfileScreen = () => {
                     styles.languageItem,
                     selectedLanguage === lang.code && styles.languageItemActive
                   ]}
-                  onPress={() => handleLanguageChange(lang.code)}
+                  onPress={() => changeLanguage(lang.code)}
                 >
                   <Text style={styles.languageFlag}>{lang.flag}</Text>
                   <Text variant="bodyLarge" style={styles.languageName}>{lang.name}</Text>
-                  {selectedLanguage === lang.code && (
+                  {locale === lang.code && (
                     <Ionicons name="checkmark-circle" size={24} color={theme.colors.primary} />
                   )}
                 </TouchableOpacity>
@@ -648,16 +660,16 @@ export const ProfileScreen = () => {
             </View>
           </View>
         </View>
-      </Modal>
+      </Modal >
 
       {/* Alert */}
-      <CustomAlert
+      < CustomAlert
         visible={showAlert}
         type={alertConfig.type}
         message={alertConfig.message}
         onClose={() => setShowAlert(false)}
       />
-    </View>
+    </View >
   );
 };
 

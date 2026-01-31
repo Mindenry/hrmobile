@@ -1,59 +1,93 @@
-import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
-import { attendanceApi } from '../../api/attendance.api';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { attendanceApi, AttendanceRecord } from '../../api/attendance.api';
 
-interface LocationData {
-  latitude: number;
-  longitude: number;
-  address: string;
-}
-
-interface AttendanceState {
+export interface AttendanceState {
+  today: AttendanceRecord | null;
+  history: AttendanceRecord[];
+  monthlyData: Record<string, any>;
+  isLoading: boolean;
+  isClockingIn: boolean;
+  isClockingOut: boolean;
+  error: string | null;
   isClockedIn: boolean;
   clockInTime: string | null;
   clockOutTime: string | null;
-  location: LocationData | null;
-  isLoading: boolean;
-  error: string | null;
+  location: { lat: number; lng: number; address: string } | null;
 }
 
 const initialState: AttendanceState = {
+  today: null,
+  history: [],
+  monthlyData: {},
+  isLoading: false,
+  isClockingIn: false,
+  isClockingOut: false,
+  error: null,
   isClockedIn: false,
   clockInTime: null,
   clockOutTime: null,
   location: null,
-  isLoading: false,
-  error: null,
 };
 
-// Async Thunk
+export const fetchTodayAttendance = createAsyncThunk(
+  'attendance/fetchToday',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await attendanceApi.getTodayAttendance();
+    } catch (error) {
+      return rejectWithValue('Failed to fetch today attendance');
+    }
+  }
+);
+
+export const fetchAttendanceHistory = createAsyncThunk(
+  'attendance/fetchHistory',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await attendanceApi.getHistory();
+    } catch (error) {
+      return rejectWithValue('Failed to fetch attendance history');
+    }
+  }
+);
+
+export const fetchMonthlyAttendance = createAsyncThunk(
+  'attendance/fetchMonthly',
+  async (month: string, { rejectWithValue }) => {
+    try {
+      return await attendanceApi.getMonthlyAttendance(month);
+    } catch (error) {
+      return rejectWithValue('Failed to fetch monthly attendance');
+    }
+  }
+);
+
 export const clockIn = createAsyncThunk(
   'attendance/clockIn',
-  async ({ time, location }: { time: string; location: LocationData }, { rejectWithValue }) => {
+  async (location: { lat: number; lng: number; address: string }, { rejectWithValue }) => {
     try {
-      const response = await attendanceApi.clockIn({ time, location }) as { success: boolean, message: string };
-      
+      const response = await attendanceApi.clockIn(location);
       if (response.success) {
-        return { time, location, message: response.message };
+        return { data: response.data, location };
       }
-      return rejectWithValue('Clock in failed');
+      return rejectWithValue(response.message);
     } catch (error) {
-      return rejectWithValue('Network error');
+      return rejectWithValue('Clock in failed');
     }
   }
 );
 
 export const clockOut = createAsyncThunk(
   'attendance/clockOut',
-  async ({ time, location }: { time: string; location: LocationData }, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const response = await attendanceApi.clockOut({ time, location }) as { success: boolean, message: string };
-      
+      const response = await attendanceApi.clockOut();
       if (response.success) {
-        return { time, message: response.message };
+        return response.data;
       }
-      return rejectWithValue('Clock out failed');
+      return rejectWithValue(response.message);
     } catch (error) {
-      return rejectWithValue('Network error');
+      return rejectWithValue('Clock out failed');
     }
   }
 );
@@ -62,46 +96,87 @@ const attendanceSlice = createSlice({
   name: 'attendance',
   initialState,
   reducers: {
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.isLoading = action.payload;
+    clearError: (state) => {
+      state.error = null;
     },
-    setError: (state, action: PayloadAction<string | null>) => {
-      state.error = action.payload;
+    resetClockStatus: (state) => {
+      state.isClockedIn = false;
+      state.clockInTime = null;
+      state.clockOutTime = null;
+      state.location = null;
     },
   },
   extraReducers: (builder) => {
     builder
+      // Fetch Today
+      .addCase(fetchTodayAttendance.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchTodayAttendance.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.today = action.payload;
+        if (action.payload?.clockIn) {
+          state.clockInTime = action.payload.clockIn;
+          state.isClockedIn = !action.payload.clockOut;
+        }
+        if (action.payload?.clockOut) {
+          state.clockOutTime = action.payload.clockOut;
+        }
+        if (action.payload?.location) {
+          state.location = action.payload.location;
+        }
+      })
+      .addCase(fetchTodayAttendance.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      // Fetch History
+      .addCase(fetchAttendanceHistory.fulfilled, (state, action) => {
+        state.history = action.payload;
+      })
+      // Fetch Monthly
+      .addCase(fetchMonthlyAttendance.fulfilled, (state, action) => {
+        state.monthlyData = action.payload;
+      })
       // Clock In
       .addCase(clockIn.pending, (state) => {
-        state.isLoading = true;
+        state.isClockingIn = true;
         state.error = null;
       })
       .addCase(clockIn.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.isClockingIn = false;
+        state.today = action.payload.data || null;
         state.isClockedIn = true;
-        state.clockInTime = action.payload.time;
-        state.location = action.payload.location;
+        if (action.payload.data?.clockIn) {
+          state.clockInTime = action.payload.data.clockIn;
+        }
+        if (action.payload.location) {
+          state.location = action.payload.location;
+        }
       })
       .addCase(clockIn.rejected, (state, action) => {
-        state.isLoading = false;
+        state.isClockingIn = false;
         state.error = action.payload as string;
       })
       // Clock Out
       .addCase(clockOut.pending, (state) => {
-        state.isLoading = true;
+        state.isClockingOut = true;
         state.error = null;
       })
       .addCase(clockOut.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.isClockingOut = false;
+        state.today = action.payload || null;
         state.isClockedIn = false;
-        state.clockOutTime = action.payload.time;
+        if (action.payload?.clockOut) {
+          state.clockOutTime = action.payload.clockOut;
+        }
       })
       .addCase(clockOut.rejected, (state, action) => {
-        state.isLoading = false;
+        state.isClockingOut = false;
         state.error = action.payload as string;
       });
   },
 });
 
-export const { setLoading, setError } = attendanceSlice.actions;
+export const { clearError, resetClockStatus } = attendanceSlice.actions;
 export default attendanceSlice.reducer;

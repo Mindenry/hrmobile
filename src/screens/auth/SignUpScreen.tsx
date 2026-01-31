@@ -8,13 +8,14 @@ import { theme } from '../../utils/theme';
 import { AuthStackParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomAlert } from '../../components/common/CustomAlert';
+import { authApi } from '../../api/auth.api';
 
 type SignUpScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'SignUp'>;
 
 export const SignUpScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<SignUpScreenNavigationProp>();
-  
+
   // Form states
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -26,7 +27,7 @@ export const SignUpScreen = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  
+
   // Alert state
   const [showAlert, setShowAlert] = useState(false);
   const [alertConfig, setAlertConfig] = useState({ type: 'error' as 'success' | 'error', message: '' });
@@ -76,14 +77,24 @@ export const SignUpScreen = () => {
 
     setLoading(true);
     try {
-      // Mock API call - in real app would send to HR system
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Navigate to pending approval screen
-      navigation.navigate('PendingApproval', { 
-        email, 
-        phone: phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') 
+      const response = await authApi.register({
+        firstName,
+        lastName,
+        email,
+        phone,
+        password
       });
+
+      if (response.success) {
+        // Navigate to pending approval screen or login
+        navigation.navigate('PendingApproval', {
+          email,
+          phone: phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')
+        });
+      } else {
+        setAlertConfig({ type: 'error', message: response.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก' });
+        setShowAlert(true);
+      }
     } catch (error) {
       setAlertConfig({ type: 'error', message: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง' });
       setShowAlert(true);
@@ -96,7 +107,7 @@ export const SignUpScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -114,11 +125,11 @@ export const SignUpScreen = () => {
       </View>
 
       {/* Form */}
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.formContainer}
       >
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -203,10 +214,10 @@ export const SignUpScreen = () => {
                 secureTextEntry={!showPassword}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Ionicons 
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'} 
-                  size={20} 
-                  color={theme.colors.custom.neutral[500]} 
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={theme.colors.custom.neutral[500]}
                 />
               </TouchableOpacity>
             </View>
@@ -226,10 +237,10 @@ export const SignUpScreen = () => {
                 secureTextEntry={!showConfirmPassword}
               />
               <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                <Ionicons 
-                  name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'} 
-                  size={20} 
-                  color={theme.colors.custom.neutral[500]} 
+                <Ionicons
+                  name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={theme.colors.custom.neutral[500]}
                 />
               </TouchableOpacity>
             </View>
@@ -242,7 +253,7 @@ export const SignUpScreen = () => {
           </View>
 
           {/* Terms */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.termsRow}
             onPress={() => setAgreedToTerms(!agreedToTerms)}
           >
@@ -256,7 +267,7 @@ export const SignUpScreen = () => {
           </TouchableOpacity>
 
           {/* Sign Up Button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.signUpButton, loading && styles.buttonDisabled]}
             onPress={handleSignUp}
             disabled={loading}

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  TextInput, 
-  Image, 
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
   Platform
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,10 +34,10 @@ export const LeaveRequestScreen = () => {
   const navigation = useNavigation();
   const route = useRoute<any>();
   const dispatch = useAppDispatch();
-  
+
   const initialLeaveType = route.params?.leaveType || 'Other';
   const isOtherLeave = initialLeaveType === 'Other';
-  
+
   const [leaveType, setLeaveType] = useState(isOtherLeave ? '' : initialLeaveType);
   const [showTypePicker, setShowTypePicker] = useState(false);
   const [startDate, setStartDate] = useState<Date | null>(null);
@@ -105,9 +105,8 @@ export const LeaveRequestScreen = () => {
         startDate: dayjs(startDate).format('YYYY-MM-DD'),
         endDate: dayjs(endDate).format('YYYY-MM-DD'),
         reason: reason.trim(),
-        images,
       }) as any).unwrap();
-      
+
       setAlertConfig({ type: 'success', message: 'Application Submitted.' });
       setShowAlert(true);
     } catch (error) {
@@ -128,7 +127,7 @@ export const LeaveRequestScreen = () => {
   const getQuotaInfo = () => {
     switch (leaveType) {
       case 'Sick Leave': return { used: 25, total: 30 };
-      case 'Annual Leave': 
+      case 'Annual Leave':
       case 'Leave': return { used: 6, total: 15 };
       case 'Holiday Leave': return { used: 12, total: 20 };
       default: return null;
@@ -150,7 +149,7 @@ export const LeaveRequestScreen = () => {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -171,12 +170,12 @@ export const LeaveRequestScreen = () => {
         <View style={styles.formCard}>
           {/* Leave Type Dropdown (for Other Leave) */}
           {isOtherLeave && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.dropdown}
               onPress={() => setShowTypePicker(!showTypePicker)}
             >
-              <Text 
-                variant="bodyMedium" 
+              <Text
+                variant="bodyMedium"
                 color={leaveType ? theme.colors.secondary : theme.colors.custom.neutral[500]}
               >
                 {leaveType || 'Choose Leave Type'}
@@ -184,11 +183,11 @@ export const LeaveRequestScreen = () => {
               <Ionicons name="chevron-down" size={20} color={theme.colors.custom.neutral[500]} />
             </TouchableOpacity>
           )}
-          
+
           {showTypePicker && (
             <View style={styles.pickerOptions}>
               {leaveTypeOptions.map((type) => (
-                <TouchableOpacity 
+                <TouchableOpacity
                   key={type}
                   style={styles.pickerOption}
                   onPress={() => {
@@ -204,12 +203,12 @@ export const LeaveRequestScreen = () => {
 
           {/* Date Picker Row */}
           <View style={styles.dateRow}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.dateInput}
               onPress={() => setShowStartPicker(true)}
             >
-              <Text 
-                variant="bodyMedium" 
+              <Text
+                variant="bodyMedium"
                 color={startDate ? theme.colors.secondary : theme.colors.custom.neutral[500]}
               >
                 {startDate ? dayjs(startDate).format('YYYY-MM-DD') : 'Start - End Date'}
@@ -269,7 +268,7 @@ export const LeaveRequestScreen = () => {
             {images.map((uri, index) => (
               <View key={index} style={styles.imageContainer}>
                 <Image source={{ uri }} style={styles.image} />
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.removeImage}
                   onPress={() => removeImage(index)}
                 >
@@ -288,7 +287,7 @@ export const LeaveRequestScreen = () => {
 
       {/* Bottom Buttons */}
       <View style={[styles.bottomButtons, { paddingBottom: insets.bottom + 16 }]}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.submitButton, loading && styles.buttonDisabled]}
           onPress={handleSubmit}
           disabled={loading}
@@ -297,7 +296,7 @@ export const LeaveRequestScreen = () => {
             {loading ? 'Submitting...' : 'Submit Application'}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.cancelButton}
           onPress={() => navigation.goBack()}
         >

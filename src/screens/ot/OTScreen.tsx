@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,23 +8,34 @@ import { theme } from '../../utils/theme';
 import { MainTabParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
-
-// Mock OT history data
-const mockOTHistory = [
-  { id: '1', date: '2025-03-15', startTime: '18:00', endTime: '21:00', hours: 3, type: 'Normal OT', status: 'Approved', reason: 'Project deadline' },
-  { id: '2', date: '2025-03-10', startTime: '09:00', endTime: '13:00', hours: 4, type: 'Weekend OT', status: 'Pending', reason: 'Client meeting preparation' },
-  { id: '3', date: '2025-03-05', startTime: '18:00', endTime: '22:00', hours: 4, type: 'Normal OT', status: 'Approved', reason: 'Bug fixes' },
-  { id: '4', date: '2025-02-28', startTime: '18:00', endTime: '20:00', hours: 2, type: 'Normal OT', status: 'Rejected', reason: 'Testing' },
-];
+import { otApi, OTRequest } from '../../api/ot.api';
+import { useLanguage } from '../../utils/i18n';
 
 export const OTScreen = () => {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const [isLoading, setIsLoading] = useState(false);
+  const [otHistory, setOTHistory] = useState<OTRequest[]>([]);
+
+  const fetchOTData = async () => {
+    setIsLoading(true);
+    try {
+      const data = await otApi.getOTHistory();
+      setOTHistory(data);
+    } catch (error) {
+      console.error('Failed to fetch OT history:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOTData();
+  }, []);
 
   const handleRefresh = () => {
-    setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 1000);
+    fetchOTData();
   };
 
   const getStatusColor = (status: string) => {
@@ -32,12 +43,23 @@ export const OTScreen = () => {
       case 'approved': return '#22C55E';
       case 'pending': return '#EAB308';
       case 'rejected': return '#EF4444';
+      case 'cancelled': return theme.colors.custom.neutral[500];
       default: return theme.colors.custom.neutral[500];
     }
   };
 
+  const getStatusBgColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved': return '#DCFCE7';
+      case 'pending': return '#FEF3C7';
+      case 'rejected': return '#FEE2E2';
+      case 'cancelled': return '#F3F4F6';
+      default: return '#F3F4F6';
+    }
+  };
+
   // Calculate totals
-  const totalOTHours = mockOTHistory
+  const totalOTHours = otHistory
     .filter(ot => ot.status === 'Approved')
     .reduce((sum, ot) => sum + ot.hours, 0);
 
@@ -48,11 +70,11 @@ export const OTScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>OT (Overtime)</Text>
+        <Text variant="labelLarge" style={styles.headerTitle}>{t('otTitle')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />}
@@ -62,48 +84,49 @@ export const OTScreen = () => {
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
               <Text variant="displaySmall" style={styles.summaryValue}>{totalOTHours}</Text>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Total OT Hours</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('totalOTHours')}</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryItem}>
               <Text variant="displaySmall" style={styles.summaryValue}>
-                {mockOTHistory.filter(ot => ot.status === 'Pending').length}
+                {otHistory.filter(ot => ot.status === 'Pending').length}
               </Text>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Pending</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('pendingApproval')}</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryItem}>
               <Text variant="displaySmall" style={styles.summaryValue}>
-                {mockOTHistory.filter(ot => ot.status === 'Approved').length}
+                {otHistory.filter(ot => ot.status === 'Approved').length}
               </Text>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Approved</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('approved')}</Text>
             </View>
           </View>
         </View>
 
         {/* Request OT Button */}
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.requestButton}
           onPress={() => navigation.navigate('OTRequest' as any)}
         >
           <Ionicons name="add-circle-outline" size={24} color="white" />
           <Text variant="labelLarge" color="white" style={{ marginLeft: 8 }}>
-            Request OT
+            ขอทำ OT
           </Text>
         </TouchableOpacity>
 
         {/* OT History Section */}
         <View style={styles.section}>
-          <Text variant="labelLarge" style={styles.sectionTitle}>OT History</Text>
+          <Text variant="labelLarge" style={styles.sectionTitle}>ประวัติ OT</Text>
 
-          {mockOTHistory.length === 0 ? (
+          {otHistory.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                No OT requests yet
+              <Ionicons name="time-outline" size={48} color={theme.colors.custom.neutral[500]} />
+              <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
+                ไม่มีประวัติ OT
               </Text>
             </View>
           ) : (
-            mockOTHistory.map((item) => (
+            otHistory.map((item) => (
               <View key={item.id} style={styles.historyItem}>
                 <View style={styles.dateColumn}>
                   <Text variant="displaySmall" style={styles.dateNumber}>
@@ -117,16 +140,16 @@ export const OTScreen = () => {
                 <View style={styles.itemContent}>
                   <View style={styles.itemHeader}>
                     <Text variant="bodyLarge" style={styles.itemTitle}>
-                      {item.type}
+                      {item.typeTh || item.type}
                     </Text>
-                    <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-                      <Text variant="labelSmall" style={styles.statusText}>
-                        {item.status}
+                    <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(item.status) }]}>
+                      <Text variant="labelSmall" style={{ color: getStatusColor(item.status), fontWeight: '600' }}>
+                        {item.status === 'Pending' ? 'รออนุมัติ' : item.status === 'Approved' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ'}
                       </Text>
                     </View>
                   </View>
                   <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                    {item.startTime} - {item.endTime} ({item.hours} hrs)
+                    {item.startTime} - {item.endTime} ({item.hours} ชม.)
                   </Text>
                   <Text variant="bodySmall" color={theme.colors.custom.neutral[500]} numberOfLines={1}>
                     {item.reason}
@@ -176,6 +199,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -263,9 +291,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
-  },
-  statusText: {
-    color: 'white',
-    fontWeight: '600',
   },
 });

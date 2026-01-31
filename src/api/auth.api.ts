@@ -1,37 +1,46 @@
+import client from '../services/api/client';
+
 export const authApi = {
-  sendOTP: async (identifier: string) => {
-    // Mock API call
-    return new Promise<{ success: boolean; message: string }>((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true, message: 'OTP sent successfully' });
-      }, 1000);
-    });
+  login: async (email: string, password: string) => {
+    try {
+      const response = await client.post('/auth/login', { email, password });
+      return {
+        success: true,
+        user: response.data.user,
+        token: response.data.token,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Login failed',
+      };
+    }
   },
 
-  verifyOTP: async (identifier: string, otp: string) => {
-    // Mock API call
-    return new Promise<{ success: boolean; user?: any; token?: string; message?: string }>((resolve, reject) => {
-      setTimeout(() => {
-        if (otp === '123456') {
-          resolve({
-            success: true,
-            token: 'mock-jwt-token-123456',
-            user: {
-              id: 'u001',
-              firstName: 'Tako',
-              lastName: 'Developer',
-              email: identifier.includes('@') ? identifier : 'dev@takohr.com',
-              phone: identifier.includes('@') ? '0812345678' : identifier,
-              position: 'Software Engineer',
-              department: 'IT',
-            }, 
-          });
-        } else {
-          // Simulate failure
-          resolve({ success: false, message: 'Invalid Verification Code' });
-        }
-      }, 1500);
-    });
+  getMe: async () => {
+    try {
+      const response = await client.get('/auth/me');
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
   },
+
+  register: async (data: any) => {
+    try {
+      const response = await client.post('/auth/register', data);
+      return {
+        success: true,
+        user: response.data.user,
+        token: response.data.token,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Registration failed',
+      };
+    }
+  }
 };
 

@@ -7,14 +7,17 @@ import { theme } from '../../utils/theme';
 import { useAppSelector } from '../../hooks/redux';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
+import { useLanguage } from '../../utils/i18n';
 
 export const LeaveDetailScreen = () => {
+  const { t, locale } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<any>();
   const leaveId = route.params?.leaveId;
-  
+
   const { history } = useAppSelector((state) => state.leave);
+  const { user } = useAppSelector((state) => state.auth);
   const leaveItem = history.find((item) => item.id === leaveId) || {
     id: '1',
     type: 'Sick Leave',
@@ -26,12 +29,15 @@ export const LeaveDetailScreen = () => {
     reason: 'นัดหมอถ่าย Xray กระดูกข้อมือ',
     department: 'Software Development',
     position: 'UXUI Designer',
+    submittedAt: '2025-03-15T09:13:00',
+    approvedBy: 'Jane Smith',
+    approvedAt: '2025-03-16T09:31:00'
   };
 
   const duration = dayjs(leaveItem.endDate).diff(dayjs(leaveItem.startDate), 'day') + 1;
 
   const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
+    switch (status?.toLowerCase()) {
       case 'approved': return '#22C55E';
       case 'pending': return '#EAB308';
       case 'rejected':
@@ -40,23 +46,19 @@ export const LeaveDetailScreen = () => {
     }
   };
 
-  // Mock approval data
+  // Dynamic approval data
   const approvalData = {
     requester: {
-      name: 'ศิวภัทร กรุงศรีเดชา',
-      date: '2025-03-15 09:13',
+      name: user?.firstName ? `${user.firstName} ${user.lastName}` : 'You',
+      date: leaveItem.submittedAt ? dayjs(leaveItem.submittedAt).format('YYYY-MM-DD HH:mm') : '-',
     },
     approver: {
-      name: 'ฐาปนัท มงคลภักดี',
-      status: 'Approved',
-      date: '2025-03-16 09:31',
+      name: leaveItem.approvedBy || 'Manager',
+      status: leaveItem.status,
+      date: leaveItem.approvedAt ? dayjs(leaveItem.approvedAt).format('YYYY-MM-DD HH:mm') : '-',
     },
     cc: [
-      'สุพิฌญา ตั้งตระกูลเจริญ',
-      'อันยกานต์ เลิศวิทยา',
-      'กิตติเชษฐ์ อนงค์นัทธวีรัตน์',
-      'จักรภพ ตันฑการุณ',
-      'ฐาปนา อุดมเสก',
+      'HR Department', // Example static CCs as backend might not return them yet
     ],
   };
 
@@ -67,63 +69,63 @@ export const LeaveDetailScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>Back</Text>
+        <Text variant="labelLarge" style={styles.headerTitle}>{t('back')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
       >
         {/* Leave Information Card */}
         <View style={styles.card}>
-          <Text variant="labelLarge" style={styles.sectionTitle}>Leave Information</Text>
-          
+          <Text variant="labelLarge" style={styles.sectionTitle}>{t('leaveInformation')}</Text>
+
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Department</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('department')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.department || 'Software Development'}</Text>
             </View>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Position</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('position')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.position || 'UXUI Designer'}</Text>
             </View>
           </View>
 
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Start Date</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('startDateLabel')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>
-                {dayjs(leaveItem.startDate).format('YYYY-MM-DD')} Morning
+                {dayjs(leaveItem.startDate).locale(locale).format('YYYY-MM-DD')} {dayjs(leaveItem.startDate).hour() < 12 ? 'Morning' : 'Afternoon'}
               </Text>
             </View>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>End Date</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('endDateLabel')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>
-                {dayjs(leaveItem.endDate).format('YYYY-MM-DD')} Afternoon
+                {dayjs(leaveItem.endDate).locale(locale).format('YYYY-MM-DD')} {dayjs(leaveItem.endDate).hour() < 12 ? 'Morning' : 'Afternoon'}
               </Text>
             </View>
           </View>
 
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Duration</Text>
-              <Text variant="bodyMedium" style={styles.infoValue}>{duration} Day</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('duration')}</Text>
+              <Text variant="bodyMedium" style={styles.infoValue}>{duration} {t('days')}</Text>
             </View>
             <View style={styles.infoItem}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Type of Leave</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('leaveTypeLabel')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.type}</Text>
             </View>
           </View>
 
           <View style={{ marginTop: 12 }}>
-            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Reason of Leave</Text>
+            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('reasonLabel')}</Text>
             <Text variant="bodyMedium" style={styles.infoValue}>{leaveItem.reason}</Text>
           </View>
 
           {/* Images */}
           <View style={{ marginTop: 12 }}>
-            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Image</Text>
+            <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('imageLabel')}</Text>
             <View style={styles.imagesRow}>
               <View style={styles.imagePlaceholder}>
                 <Ionicons name="image-outline" size={32} color={theme.colors.custom.neutral[500]} />
@@ -138,7 +140,7 @@ export const LeaveDetailScreen = () => {
         {/* Leave Approval Card */}
         <View style={styles.card}>
           <View style={styles.approvalHeader}>
-            <Text variant="labelLarge" style={styles.sectionTitle}>Leave Approval</Text>
+            <Text variant="labelLarge" style={styles.sectionTitle}>{t('leaveApproval')}</Text>
             <TouchableOpacity style={styles.closeButton}>
               <Ionicons name="close" size={20} color="white" />
             </TouchableOpacity>
@@ -151,7 +153,7 @@ export const LeaveDetailScreen = () => {
               <View style={styles.timelineDot} />
               <View style={styles.timelineLine} />
               <View style={styles.timelineContent}>
-                <Text variant="labelSmall" color={theme.colors.primary}>Requester</Text>
+                <Text variant="labelSmall" color={theme.colors.primary}>{t('requester')}</Text>
                 <View style={styles.timelineRow}>
                   <Text variant="bodyMedium" style={{ flex: 1 }}>{approvalData.requester.name}</Text>
                   <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>
@@ -166,7 +168,7 @@ export const LeaveDetailScreen = () => {
               <View style={styles.timelineDot} />
               <View style={styles.timelineLine} />
               <View style={styles.timelineContent}>
-                <Text variant="labelSmall" color={theme.colors.primary}>Approval</Text>
+                <Text variant="labelSmall" color={theme.colors.primary}>{t('approval')}</Text>
                 <View style={styles.timelineRow}>
                   <Text variant="bodyMedium" style={{ flex: 1 }}>{approvalData.approver.name}</Text>
                   <View style={[styles.statusBadge, { backgroundColor: getStatusColor(approvalData.approver.status) }]}>
@@ -184,7 +186,7 @@ export const LeaveDetailScreen = () => {
               <View style={styles.timelineDot} />
               <View style={styles.timelineContent}>
                 <Text variant="labelSmall" color={theme.colors.primary}>
-                  CC to {approvalData.cc.length} person
+                  {t('cc')}
                 </Text>
                 <View style={styles.ccGrid}>
                   {approvalData.cc.map((name, index) => (

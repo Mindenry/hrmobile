@@ -1,15 +1,5 @@
-import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
-import { approvalApi } from '../../api/approval.api';
-
-export interface ApprovalItem {
-  id: string;
-  employeeName: string;
-  type: string;
-  startDate: string;
-  endDate: string;
-  reason: string;
-  status: 'Pending' | 'Approved' | 'Rejected';
-}
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { approvalApi, ApprovalItem } from '../../api/approval.api';
 
 interface ApprovalState {
   items: ApprovalItem[];
@@ -27,7 +17,7 @@ export const fetchApprovals = createAsyncThunk(
   'approval/fetch',
   async (_, { rejectWithValue }) => {
     try {
-      const data = await approvalApi.getPendingApprovals();
+      const data = await approvalApi.getApprovals();
       return data;
     } catch (error) {
       return rejectWithValue('Failed to fetch approvals');
@@ -35,15 +25,30 @@ export const fetchApprovals = createAsyncThunk(
   }
 );
 
-export const actionApproval = createAsyncThunk(
-  'approval/action',
-  async ({ id, action }: { id: string; action: 'Approved' | 'Rejected' }, { rejectWithValue }) => {
+export const approveApproval = createAsyncThunk(
+  'approval/approve',
+  async (id: string, { rejectWithValue }) => {
     try {
-      const response = await approvalApi.actionRequest(id, action);
+      const response = await approvalApi.approve(id);
       if (response.success) {
-        return { id, status: response.status };
+        return { id, status: 'Approved' as const };
       }
-      return rejectWithValue('Action failed');
+      return rejectWithValue('Approve failed');
+    } catch (error) {
+      return rejectWithValue('Network error');
+    }
+  }
+);
+
+export const rejectApproval = createAsyncThunk(
+  'approval/reject',
+  async ({ id, reason }: { id: string; reason?: string }, { rejectWithValue }) => {
+    try {
+      const response = await approvalApi.reject(id, reason);
+      if (response.success) {
+        return { id, status: 'Rejected' as const };
+      }
+      return rejectWithValue('Reject failed');
     } catch (error) {
       return rejectWithValue('Network error');
     }
@@ -53,7 +58,11 @@ export const actionApproval = createAsyncThunk(
 const approvalSlice = createSlice({
   name: 'approval',
   initialState,
-  reducers: {},
+  reducers: {
+    clearError: (state) => {
+      state.error = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       // Fetch
@@ -69,19 +78,38 @@ const approvalSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload as string;
       })
-      // Action
-      .addCase(actionApproval.pending, (state) => {
+      // Approve
+      .addCase(approveApproval.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(actionApproval.fulfilled, (state, action) => {
+      .addCase(approveApproval.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.items = state.items.filter(item => item.id !== action.payload.id);
+        const item = state.items.find(i => i.id === action.payload.id);
+        if (item) {
+          item.status = 'Approved';
+        }
       })
-      .addCase(actionApproval.rejected, (state, action) => {
+      .addCase(approveApproval.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      // Reject
+      .addCase(rejectApproval.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(rejectApproval.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const item = state.items.find(i => i.id === action.payload.id);
+        if (item) {
+          item.status = 'Rejected';
+        }
+      })
+      .addCase(rejectApproval.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
       });
   },
 });
 
+export const { clearError } = approvalSlice.actions;
 export default approvalSlice.reducer;

@@ -20,6 +20,7 @@ export type MainTabParamList = {
   Approval: undefined;
   Notification: undefined;
   Profile: undefined;
+  Payroll: undefined;
 };
 
 export type RootStackParamList = {

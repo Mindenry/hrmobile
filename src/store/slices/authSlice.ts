@@ -32,9 +32,9 @@ const initialState: AuthState = {
 // Async Thunk
 export const login = createAsyncThunk(
   'auth/login',
-  async ({ identifier, otp }: { identifier: string; otp: string }, { rejectWithValue }) => {
+  async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await authApi.verifyOTP(identifier, otp);
+      const response = await authApi.login(email, password);
       if (response.success && response.user && response.token) {
         return { user: response.user, token: response.token };
       }
@@ -57,7 +57,10 @@ const authSlice = createSlice({
       state.error = null;
     },
     clearError: (state) => {
-        state.error = null;
+      state.error = null;
+    },
+    setUser: (state, action: PayloadAction<User>) => {
+      state.user = action.payload;
     }
   },
   extraReducers: (builder) => {
@@ -81,5 +84,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearError } = authSlice.actions;
+export const { logout, clearError, setUser } = authSlice.actions;
 export default authSlice.reducer;

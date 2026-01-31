@@ -16,6 +16,7 @@ import { AttendanceScreen } from '../screens/attendance/AttendanceScreen';
 import { ApprovalScreen } from '../screens/approval/ApprovalScreen';
 import { NotificationScreen } from '../screens/notification/NotificationScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
+import { PayrollScreen } from '../screens/payroll/PayrollScreen';
 import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -42,9 +43,9 @@ export const MainNavigator = () => {
         },
       })}
     >
-      <Tab.Screen 
-        name="Home" 
-        component={HomeScreen} 
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
         options={{
           tabBarLabel: 'Clock-In',
           tabBarIcon: ({ color, size }) => (
@@ -52,9 +53,9 @@ export const MainNavigator = () => {
           ),
         }}
       />
-      <Tab.Screen 
-        name="Notification" 
-        component={NotificationScreen} 
+      <Tab.Screen
+        name="Notification"
+        component={NotificationScreen}
         options={{
           tabBarLabel: 'Notification',
           tabBarIcon: ({ color, size }) => (
@@ -62,9 +63,9 @@ export const MainNavigator = () => {
           ),
         }}
       />
-      <Tab.Screen 
-        name="Approval" 
-        component={ApprovalScreen} 
+      <Tab.Screen
+        name="Approval"
+        component={ApprovalScreen}
         options={{
           tabBarLabel: 'Approval',
           tabBarIcon: ({ color, size }) => (
@@ -72,9 +73,9 @@ export const MainNavigator = () => {
           ),
         }}
       />
-      <Tab.Screen 
-        name="Profile" 
-        component={ProfileScreen} 
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
         options={{
           tabBarLabel: 'Profile',
           tabBarIcon: ({ color, size }) => (
@@ -82,82 +83,89 @@ export const MainNavigator = () => {
           ),
         }}
       />
-      
+
       {/* Hidden Screens */}
-      <Tab.Screen 
-        name="LocationCheck" 
-        component={LocationCheckScreen} 
-        options={{ 
-          tabBarStyle: { display: 'none' }, 
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
-      <Tab.Screen 
-        name="FaceScan" 
-        component={FaceScanScreen} 
-        options={{ 
+      <Tab.Screen
+        name="LocationCheck"
+        component={LocationCheckScreen}
+        options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen 
-        name="ClockInResult" 
-        component={ClockInResultScreen} 
-        options={{ 
-          tabBarStyle: { display: 'none' }, 
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
-      <Tab.Screen 
-        name="Leave" 
-        component={LeaveScreen} 
-        options={{ 
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
-      <Tab.Screen 
-        name="LeaveRequest" 
-        component={LeaveRequestScreen} 
-        options={{ 
+      <Tab.Screen
+        name="FaceScan"
+        component={FaceScanScreen}
+        options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen 
-        name="LeaveDetail" 
-        component={LeaveDetailScreen} 
-        options={{ 
+      <Tab.Screen
+        name="ClockInResult"
+        component={ClockInResultScreen}
+        options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen 
-        name="LeaveHistory" 
-        component={LeaveHistoryScreen} 
-        options={{ 
+      <Tab.Screen
+        name="Leave"
+        component={LeaveScreen}
+        options={{
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="LeaveRequest"
+        component={LeaveRequestScreen}
+        options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen 
-        name="OT" 
-        component={OTScreen} 
-        options={{ 
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
-      <Tab.Screen 
-        name="OTRequest" 
-        component={OTRequestScreen} 
-        options={{ 
+      <Tab.Screen
+        name="LeaveDetail"
+        component={LeaveDetailScreen}
+        options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen 
-        name="Attendance" 
-        component={AttendanceScreen} 
-        options={{ 
+      <Tab.Screen
+        name="LeaveHistory"
+        component={LeaveHistoryScreen}
+        options={{
+          tabBarStyle: { display: 'none' },
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="OT"
+        component={OTScreen}
+        options={{
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="OTRequest"
+        component={OTRequestScreen}
+        options={{
+          tabBarStyle: { display: 'none' },
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="Attendance"
+        component={AttendanceScreen}
+        options={{
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="Payroll"
+        component={PayrollScreen}
+        options={{
           tabBarItemStyle: { display: 'none' }
         }}
       />

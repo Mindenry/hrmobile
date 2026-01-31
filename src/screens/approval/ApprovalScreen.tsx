@@ -1,219 +1,244 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
-import { fetchApprovals } from '../../store/slices/approvalSlice';
-import { useAppDispatch } from '../../hooks/redux';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
+import { leaveApi } from '../../api/leave.api';
+import { otApi } from '../../api/ot.api';
 
-type ApprovalType = 'Leave Application' | 'Makeup Request' | 'Overtime Application' | 'Clock Out';
 type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
+type RequestType = 'Leave' | 'OT' | 'Makeup';
 
-// Mock data - user's own requests waiting for approval
-const mockMyApprovals = [
-  {
-    id: '1',
-    applicationType: 'Leave Application' as ApprovalType,
-    employeeId: 'A298',
-    employeeName: 'ศิวภัทร กรุงศรีเดชา',
-    leaveType: 'Sick leave',
-    submittedTime: '2026-01-30T06:15:00',
-    startDate: '2026-02-06',
-    endDate: '2026-02-06',
-    status: 'Pending' as ApprovalStatus,
-  },
-  {
-    id: '2',
-    applicationType: 'Leave Application' as ApprovalType,
-    employeeId: 'A301',
-    employeeName: 'ศิวภัทร วิทูรตันจิราการ',
-    leaveType: 'Business leave',
-    submittedTime: '2026-01-30T13:14:00',
-    startDate: '2026-02-06',
-    endDate: '2026-02-07',
-    startSession: 'Afternoon',
-    endSession: 'Morning',
-    status: 'Pending' as ApprovalStatus,
-  },
-  {
-    id: '3',
-    applicationType: 'Makeup Request' as ApprovalType,
-    employeeId: 'A309',
-    employeeName: 'พัฒน์ วัฒนศักดิ์มนตรี',
-    leaveType: 'Clock Out',
-    submittedTime: '2026-01-29T09:13:00',
-    startDate: '2026-01-28',
-    endDate: '2026-01-28',
-    status: 'Pending' as ApprovalStatus,
-  },
-  {
-    id: '4',
-    applicationType: 'Overtime Application' as ApprovalType,
-    employeeId: 'A313',
-    employeeName: 'พิรัญ ชนะสมบัติ',
-    leaveType: 'OT On holiday',
-    submittedTime: '2026-01-29T09:13:00',
-    startDate: '2026-01-28',
-    endDate: '2026-01-28',
-    status: 'Pending' as ApprovalStatus,
-  },
-  {
-    id: '5',
-    applicationType: 'Leave Application' as ApprovalType,
-    employeeId: 'A320',
-    employeeName: 'สมชาย ใจดี',
-    leaveType: 'Annual leave',
-    submittedTime: '2026-01-28T10:00:00',
-    startDate: '2026-02-10',
-    endDate: '2026-02-12',
-    status: 'Pending' as ApprovalStatus,
-  },
-];
+interface RequestItem {
+  id: string;
+  type: RequestType;
+  typeTh: string;
+  applicationType: string;
+  startDate: string;
+  endDate: string;
+  status: ApprovalStatus;
+  reason: string;
+  submittedAt: string;
+}
 
-const statusFilters = ['All Status', 'Pending', 'Approved', 'Rejected'];
-const typeFilters = ['All Type', 'Leave Application', 'Makeup Request', 'Overtime Application'];
+const statusFilters = ['ทั้งหมด', 'รออนุมัติ', 'อนุมัติแล้ว', 'ไม่อนุมัติ'];
+const typeFilters = ['ทั้งหมด', 'ลางาน', 'ทำ OT', 'เวลาทำงาน'];
+
+const statusMap: Record<string, string> = {
+  'ทั้งหมด': 'All',
+  'รออนุมัติ': 'Pending',
+  'อนุมัติแล้ว': 'Approved',
+  'ไม่อนุมัติ': 'Rejected',
+};
+
+const typeMap: Record<string, string> = {
+  'ทั้งหมด': 'All',
+  'ลางาน': 'Leave',
+  'ทำ OT': 'OT',
+  'เวลาทำงาน': 'Makeup',
+};
 
 export const ApprovalScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const dispatch = useAppDispatch();
-  
+
+  const [requests, setRequests] = useState<RequestItem[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  const [typeFilter, setTypeFilter] = useState('All Type');
+  const [statusFilter, setStatusFilter] = useState('ทั้งหมด');
+  const [typeFilter, setTypeFilter] = useState('ทั้งหมด');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<RequestItem | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
 
-  useEffect(() => {
-    // @ts-ignore
-    dispatch(fetchApprovals());
-  }, []);
-
-  const handleRefresh = async () => {
+  const fetchData = async () => {
     setIsLoading(true);
-    // @ts-ignore
-    await dispatch(fetchApprovals());
-    setIsLoading(false);
+    try {
+      // Get all user's requests from API
+      const leaveHistory = await leaveApi.getHistory();
+      const otHistory = await otApi.getOTHistory();
+
+      const allRequests: RequestItem[] = [
+        ...leaveHistory.map(item => ({
+          id: item.id,
+          type: 'Leave' as RequestType,
+          typeTh: item.typeTh || item.type,
+          applicationType: 'Leave Application',
+          startDate: item.startDate,
+          endDate: item.endDate,
+          status: item.status as ApprovalStatus,
+          reason: item.reason,
+          submittedAt: item.submittedAt || item.startDate,
+        })),
+        ...otHistory.map(item => ({
+          id: item.id,
+          type: 'OT' as RequestType,
+          typeTh: item.typeTh || item.type,
+          applicationType: 'Overtime Application',
+          startDate: item.date,
+          endDate: item.date,
+          status: item.status as ApprovalStatus,
+          reason: item.reason,
+          submittedAt: item.submittedAt || item.date,
+        })),
+      ];
+
+      // Sort by submitted date
+      allRequests.sort((a, b) =>
+        new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+      );
+
+      setRequests(allRequests);
+    } catch (error) {
+      console.error('Failed to fetch requests:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const filteredApprovals = mockMyApprovals.filter(item => {
-    const matchesSearch = item.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.employeeId.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
-    const matchesType = typeFilter === 'All Type' || item.applicationType === typeFilter;
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const filteredRequests = requests.filter((item) => {
+    const matchesSearch = item.typeTh.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.reason?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const statusValue = statusMap[statusFilter];
+    const matchesStatus = statusValue === 'All' || item.status === statusValue;
+
+    const typeValue = typeMap[typeFilter];
+    const matchesType = typeValue === 'All' || item.type === typeValue;
+
     return matchesSearch && matchesStatus && matchesType;
   });
 
   const formatThaiDate = (dateStr: string) => {
     const date = dayjs(dateStr);
-    // Convert to Buddhist Era (BE) by adding 543 years
     const beYear = date.year() + 543;
     return `${date.format('DD/MM/')}${beYear}`;
   };
 
-  const renderApprovalItem = ({ item }: { item: typeof mockMyApprovals[0] }) => {
-    const hasSession = item.startSession || item.endSession;
-    
-    return (
-      <View style={styles.card}>
-        {/* Header Row */}
-        <View style={styles.cardHeader}>
-          <Text variant="titleMedium" style={styles.applicationType}>
-            {item.applicationType}
-          </Text>
-          <View style={styles.statusBadge}>
-            <Text variant="labelSmall" style={styles.statusText}>Wait for Approved</Text>
-          </View>
+  const getStatusColor = (status: ApprovalStatus) => {
+    switch (status) {
+      case 'Approved': return '#22C55E';
+      case 'Pending': return '#F59E0B';
+      case 'Rejected': return '#EF4444';
+      default: return '#6B7280';
+    }
+  };
+
+  const getStatusBgColor = (status: ApprovalStatus) => {
+    switch (status) {
+      case 'Approved': return '#DCFCE7';
+      case 'Pending': return '#FEF3C7';
+      case 'Rejected': return '#FEE2E2';
+      default: return '#F3F4F6';
+    }
+  };
+
+  const getStatusText = (status: ApprovalStatus) => {
+    switch (status) {
+      case 'Approved': return 'อนุมัติแล้ว';
+      case 'Pending': return 'รออนุมัติ';
+      case 'Rejected': return 'ไม่อนุมัติ';
+      default: return status;
+    }
+  };
+
+  const getTypeIcon = (type: RequestType) => {
+    switch (type) {
+      case 'Leave': return 'document-text-outline';
+      case 'OT': return 'time-outline';
+      case 'Makeup': return 'calendar-outline';
+      default: return 'document-outline';
+    }
+  };
+
+  const renderItem = ({ item }: { item: RequestItem }) => (
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => {
+        setSelectedItem(item);
+        setShowDetailModal(true);
+      }}
+    >
+      <View style={styles.cardHeader}>
+        <View style={styles.cardIcon}>
+          <Ionicons name={getTypeIcon(item.type) as any} size={24} color={theme.colors.primary} />
         </View>
-
-        {/* Employee Info */}
-        <Text variant="bodyMedium" style={styles.employeeInfo}>
-          {item.employeeId}   {item.employeeName}
-        </Text>
-
-        {/* Type and Submitted Time */}
-        <View style={styles.detailRow}>
-          <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>Type</Text>
-          <Text variant="bodySmall" style={styles.detailValue}>{item.leaveType}</Text>
-          <Text variant="labelSmall" color={theme.colors.custom.neutral[500]} style={{ marginLeft: 16 }}>Submitted Time</Text>
-          <Text variant="bodySmall" style={styles.detailValue}>
-            {formatThaiDate(item.submittedTime)} {dayjs(item.submittedTime).format('HH:mm')}
+        <View style={styles.cardContent}>
+          <Text variant="labelLarge" style={styles.cardTitle}>
+            {item.typeTh}
+          </Text>
+          <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+            {formatThaiDate(item.startDate)}
+            {item.endDate !== item.startDate && ` - ${formatThaiDate(item.endDate)}`}
           </Text>
         </View>
-
-        {/* Date Range */}
-        <View style={styles.dateRow}>
-          <Ionicons name="calendar-outline" size={16} color={theme.colors.custom.neutral[500]} />
-          <Text variant="bodySmall" style={styles.dateText}>
-            {hasSession 
-              ? `${formatThaiDate(item.startDate)} (${item.startSession}) - ${formatThaiDate(item.endDate)} (${item.endSession})`
-              : formatThaiDate(item.startDate)
-            }
+        <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(item.status) }]}>
+          <Text variant="labelSmall" style={{ color: getStatusColor(item.status), fontWeight: '600' }}>
+            {getStatusText(item.status)}
           </Text>
         </View>
       </View>
-    );
-  };
+      <Text variant="bodySmall" color={theme.colors.custom.neutral[600]} numberOfLines={2} style={styles.reason}>
+        {item.reason}
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
+      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>My Approval</Text>
-        <View style={{ width: 40 }} />
+        <Text variant="headlineSmall" style={styles.headerTitle}>คำขอของฉัน</Text>
       </View>
 
-      {/* Search and Filters */}
+      {/* Search & Filters */}
       <View style={styles.filterContainer}>
-        {/* Search Bar */}
         <View style={styles.searchBar}>
           <Ionicons name="search-outline" size={20} color={theme.colors.custom.neutral[500]} />
           <TextInput
             style={styles.searchInput}
-            placeholder="ค้นหา"
+            placeholder="ค้นหา..."
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
-        {/* Filter Dropdowns */}
         <View style={styles.filterRow}>
           {/* Status Filter */}
-          <TouchableOpacity 
-            style={styles.dropdown}
-            onPress={() => {
-              setShowStatusDropdown(!showStatusDropdown);
-              setShowTypeDropdown(false);
-            }}
+          <TouchableOpacity
+            style={styles.filterButton}
+            onPress={() => setShowStatusDropdown(!showStatusDropdown)}
           >
-            <Text variant="bodyMedium" style={styles.dropdownText}>{statusFilter}</Text>
+            <Text variant="bodySmall" color={theme.colors.secondary}>
+              {statusFilter}
+            </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
 
           {/* Type Filter */}
-          <TouchableOpacity 
-            style={styles.dropdown}
-            onPress={() => {
-              setShowTypeDropdown(!showTypeDropdown);
-              setShowStatusDropdown(false);
-            }}
+          <TouchableOpacity
+            style={styles.filterButton}
+            onPress={() => setShowTypeDropdown(!showTypeDropdown)}
           >
-            <Text variant="bodyMedium" style={styles.dropdownText}>{typeFilter}</Text>
+            <Text variant="bodySmall" color={theme.colors.secondary}>
+              {typeFilter}
+            </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
         </View>
 
-        {/* Status Dropdown Menu */}
+        {/* Status Dropdown */}
         {showStatusDropdown && (
-          <View style={[styles.dropdownMenu, { left: 0 }]}>
+          <View style={styles.dropdown}>
             {statusFilters.map((status) => (
               <TouchableOpacity
                 key={status}
@@ -223,15 +248,15 @@ export const ApprovalScreen = () => {
                   setShowStatusDropdown(false);
                 }}
               >
-                <Text variant="bodyMedium" style={statusFilter === status ? styles.dropdownItemActive : {}}>{status}</Text>
+                <Text variant="bodyMedium">{status}</Text>
               </TouchableOpacity>
             ))}
           </View>
         )}
 
-        {/* Type Dropdown Menu */}
+        {/* Type Dropdown */}
         {showTypeDropdown && (
-          <View style={[styles.dropdownMenu, { right: 0 }]}>
+          <View style={[styles.dropdown, { left: '50%' }]}>
             {typeFilters.map((type) => (
               <TouchableOpacity
                 key={type}
@@ -241,31 +266,93 @@ export const ApprovalScreen = () => {
                   setShowTypeDropdown(false);
                 }}
               >
-                <Text variant="bodyMedium" style={typeFilter === type ? styles.dropdownItemActive : {}}>{type}</Text>
+                <Text variant="bodyMedium">{type}</Text>
               </TouchableOpacity>
             ))}
           </View>
         )}
       </View>
 
-      {/* Approval List */}
+      {/* Request List */}
       <FlatList
-        data={filteredApprovals}
-        keyExtractor={(item) => item.id}
-        renderItem={renderApprovalItem}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        refreshing={isLoading}
-        onRefresh={handleRefresh}
+        data={filteredRequests}
+        keyExtractor={(item) => `${item.type}-${item.id}`}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl refreshing={isLoading} onRefresh={fetchData} />
+        }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="checkbox-outline" size={48} color={theme.colors.custom.neutral[500]} />
+          <View style={styles.emptyState}>
+            <Ionicons name="document-text-outline" size={48} color={theme.colors.custom.neutral[500]} />
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
-              No pending approvals
+              ไม่มีคำขอ
             </Text>
           </View>
         }
       />
+
+      {/* Detail Modal */}
+      <Modal
+        visible={showDetailModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowDetailModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text variant="labelLarge" style={styles.modalTitle}>รายละเอียดคำขอ</Text>
+              <TouchableOpacity onPress={() => setShowDetailModal(false)}>
+                <Ionicons name="close" size={24} color={theme.colors.secondary} />
+              </TouchableOpacity>
+            </View>
+
+            {selectedItem && (
+              <View style={styles.modalBody}>
+                <View style={styles.detailRow}>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>ประเภท</Text>
+                  <Text variant="bodyMedium" style={styles.detailValue}>{selectedItem.typeTh}</Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>วันที่</Text>
+                  <Text variant="bodyMedium" style={styles.detailValue}>
+                    {formatThaiDate(selectedItem.startDate)}
+                    {selectedItem.endDate !== selectedItem.startDate && ` - ${formatThaiDate(selectedItem.endDate)}`}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>สถานะ</Text>
+                  <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(selectedItem.status) }]}>
+                    <Text variant="labelSmall" style={{ color: getStatusColor(selectedItem.status), fontWeight: '600' }}>
+                      {getStatusText(selectedItem.status)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>เหตุผล</Text>
+                  <Text variant="bodyMedium" style={{ ...styles.detailValue, flex: 1 }}>
+                    {selectedItem.reason}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>วันที่ส่ง</Text>
+                  <Text variant="bodyMedium" style={styles.detailValue}>
+                    {formatThaiDate(selectedItem.submittedAt)}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={styles.closeModalButton}
+              onPress={() => setShowDetailModal(false)}
+            >
+              <Text variant="labelLarge" color="white">ปิด</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -276,96 +363,75 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF5F0',
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 20,
     backgroundColor: theme.colors.secondary,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   headerTitle: {
     color: 'white',
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   filterContainer: {
     backgroundColor: 'white',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
-    marginBottom: 8,
-    position: 'relative',
-    zIndex: 10,
+    padding: 16,
+    marginHorizontal: 16,
+    marginTop: -10,
+    borderRadius: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
+    backgroundColor: '#F8F9FA',
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 10,
     marginBottom: 12,
   },
   searchInput: {
     flex: 1,
+    paddingVertical: 10,
     marginLeft: 8,
-    fontSize: 16,
+    fontSize: 14,
     color: theme.colors.secondary,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 12,
   },
-  dropdown: {
+  filterButton: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
+    alignItems: 'center',
+    backgroundColor: '#F8F9FA',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  dropdownText: {
-    color: theme.colors.secondary,
-  },
-  dropdownMenu: {
+  dropdown: {
     position: 'absolute',
     top: 110,
+    left: 16,
+    right: '50%',
     backgroundColor: 'white',
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
+    elevation: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
+    shadowRadius: 12,
     zIndex: 100,
-    width: '48%',
   },
   dropdownItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.custom.neutral[100],
+    borderBottomColor: '#F2F2F2',
   },
-  dropdownItemActive: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
-  },
-  list: {
+  listContent: {
     padding: 16,
     paddingBottom: 100,
   },
@@ -374,52 +440,85 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#F59E0B',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
   },
-  applicationType: {
-    fontWeight: '600',
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: theme.colors.custom.primary.lighter,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  cardContent: {
+    flex: 1,
+  },
+  cardTitle: {
     color: theme.colors.secondary,
+    fontWeight: '600',
   },
   statusBadge: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
   },
-  statusText: {
-    color: '#D97706',
+  reason: {
+    marginLeft: 52,
   },
-  employeeInfo: {
-    color: theme.colors.custom.neutral[600],
-    marginBottom: 8,
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: 'white',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    color: theme.colors.primary,
+    fontWeight: 'bold',
+  },
+  modalBody: {
+    gap: 16,
   },
   detailRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   detailValue: {
-    marginLeft: 6,
     color: theme.colors.secondary,
+    fontWeight: '500',
+    textAlign: 'right',
   },
-  dateRow: {
-    flexDirection: 'row',
+  closeModalButton: {
+    backgroundColor: theme.colors.secondary,
+    borderRadius: 12,
+    paddingVertical: 16,
     alignItems: 'center',
-  },
-  dateText: {
-    marginLeft: 6,
-    color: theme.colors.secondary,
-  },
-  empty: {
-    alignItems: 'center',
-    marginTop: 60,
+    marginTop: 24,
   },
 });

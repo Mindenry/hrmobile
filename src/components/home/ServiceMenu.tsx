@@ -19,25 +19,24 @@ export const ServiceMenu = () => {
 
   const handlePress = (route: string) => {
     // All routes that exist in navigation
-    if (route === 'Leave' || route === 'OT' || route === 'Attendance') {
+    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Payroll') {
       navigation.navigate(route);
     }
-    // Payroll - not implemented yet, could show alert or do nothing
   };
 
   return (
     <View style={styles.container}>
       <Text variant="labelLarge" style={styles.sectionTitle}>Service</Text>
-      
-      <ScrollView 
-        horizontal 
+
+      <ScrollView
+        horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
         {menuItems.map((item) => (
-          <TouchableOpacity 
-            key={item.id} 
-            style={styles.item} 
+          <TouchableOpacity
+            key={item.id}
+            style={styles.item}
             onPress={() => handlePress(item.route)}
           >
             <View style={styles.iconContainer}>

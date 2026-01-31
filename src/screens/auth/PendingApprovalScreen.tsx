@@ -7,16 +7,18 @@ import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { AuthStackParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '../../utils/i18n';
 
 type PendingApprovalScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'PendingApproval'>;
 type PendingApprovalScreenRouteProp = RouteProp<AuthStackParamList, 'PendingApproval'>;
 
 export const PendingApprovalScreen = () => {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<PendingApprovalScreenNavigationProp>();
   const route = useRoute<PendingApprovalScreenRouteProp>();
   const { email, phone } = route.params;
-  
+
   // Animation
   const [pulseAnim] = useState(new Animated.Value(1));
   const [rotateAnim] = useState(new Animated.Value(0));
@@ -75,10 +77,10 @@ export const PendingApprovalScreen = () => {
 
         {/* Title */}
         <Text variant="headlineMedium" style={styles.title}>
-          รอการอนุมัติ
+          {t('pendingApprovalTitle')}
         </Text>
         <Text variant="bodyLarge" style={styles.subtitle}>
-          การสมัครของคุณอยู่ระหว่างรอการอนุมัติ
+          {t('pendingApprovalSubtitle')}
         </Text>
 
         {/* Info Card */}
@@ -86,14 +88,14 @@ export const PendingApprovalScreen = () => {
           <View style={styles.infoHeader}>
             <Ionicons name="checkmark-circle" size={24} color="#22C55E" />
             <Text variant="labelLarge" style={styles.infoHeaderText}>
-              ส่งข้อมูลสำเร็จ
+              {t('submissionSuccess')}
             </Text>
           </View>
 
           <View style={styles.infoRow}>
             <Ionicons name="mail-outline" size={20} color={theme.colors.custom.neutral[500]} />
             <View style={styles.infoTextContainer}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>อีเมล</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('email')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>{email}</Text>
             </View>
           </View>
@@ -101,7 +103,7 @@ export const PendingApprovalScreen = () => {
           <View style={styles.infoRow}>
             <Ionicons name="call-outline" size={20} color={theme.colors.custom.neutral[500]} />
             <View style={styles.infoTextContainer}>
-              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>เบอร์โทรศัพท์</Text>
+              <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('phone')}</Text>
               <Text variant="bodyMedium" style={styles.infoValue}>{phone}</Text>
             </View>
           </View>
@@ -109,16 +111,16 @@ export const PendingApprovalScreen = () => {
 
         {/* Steps */}
         <View style={styles.stepsContainer}>
-          <Text variant="labelMedium" style={styles.stepsTitle}>ขั้นตอนถัดไป</Text>
-          
+          <Text variant="labelMedium" style={styles.stepsTitle}>{t('nextSteps')}</Text>
+
           <View style={styles.stepRow}>
             <View style={styles.stepNumber}>
               <Text variant="labelSmall" style={{ color: 'white' }}>1</Text>
             </View>
             <View style={styles.stepContent}>
-              <Text variant="bodyMedium" style={styles.stepTitle}>รอ HR ตรวจสอบข้อมูล</Text>
+              <Text variant="bodyMedium" style={styles.stepTitle}>{t('step1Title')}</Text>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                ฝ่าย HR จะตรวจสอบข้อมูลของคุณ
+                {t('step1Desc')}
               </Text>
             </View>
           </View>
@@ -130,9 +132,9 @@ export const PendingApprovalScreen = () => {
               <Text variant="labelSmall" style={{ color: theme.colors.custom.neutral[500] }}>2</Text>
             </View>
             <View style={styles.stepContent}>
-              <Text variant="bodyMedium" style={styles.stepTitle}>รับการแจ้งเตือน</Text>
+              <Text variant="bodyMedium" style={styles.stepTitle}>{t('step2Title')}</Text>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                คุณจะได้รับอีเมลเมื่อได้รับการอนุมัติ
+                {t('step2Desc')}
               </Text>
             </View>
           </View>
@@ -144,9 +146,9 @@ export const PendingApprovalScreen = () => {
               <Text variant="labelSmall" style={{ color: theme.colors.custom.neutral[500] }}>3</Text>
             </View>
             <View style={styles.stepContent}>
-              <Text variant="bodyMedium" style={styles.stepTitle}>เข้าสู่ระบบ</Text>
+              <Text variant="bodyMedium" style={styles.stepTitle}>{t('step3Title')}</Text>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                ใช้อีเมลและรหัสผ่านเพื่อเข้าสู่ระบบ
+                {t('step3Desc')}
               </Text>
             </View>
           </View>
@@ -157,11 +159,11 @@ export const PendingApprovalScreen = () => {
       <View style={[styles.bottomContainer, { paddingBottom: insets.bottom + 20 }]}>
         <TouchableOpacity style={styles.backButton} onPress={handleBackToLogin}>
           <Ionicons name="arrow-back" size={20} color={theme.colors.secondary} />
-          <Text variant="labelLarge" style={styles.backButtonText}>กลับไปหน้าเข้าสู่ระบบ</Text>
+          <Text variant="labelLarge" style={styles.backButtonText}>{t('backToLogin')}</Text>
         </TouchableOpacity>
-        
+
         <Text variant="bodySmall" style={styles.hintText}>
-          หากมีข้อสงสัย กรุณาติดต่อฝ่าย HR
+          {t('contactHR')}
         </Text>
       </View>
     </View>

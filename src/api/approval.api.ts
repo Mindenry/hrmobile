@@ -1,23 +1,62 @@
-import { ApprovalItem } from '../store/slices/approvalSlice';
+import client from '../services/api/client';
+
+export interface ApprovalItem {
+  id: string;
+  type: 'Leave' | 'OT' | 'Makeup' | 'ClockOut';
+  typeTh: string;
+  applicationType: string;
+  employeeId: string;
+  employeeName: string;
+  department: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  startSession?: string;
+  endSession?: string;
+  submittedAt: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  leaveType?: string;
+}
 
 export const approvalApi = {
-  getPendingApprovals: async () => {
-    return new Promise<ApprovalItem[]>((resolve) => {
-      setTimeout(() => {
-        resolve([
-          { id: '1', employeeName: 'Sarah Connor', type: 'Sick Leave', startDate: '2026-03-20', endDate: '2026-03-21', reason: 'Flu symptoms', status: 'Pending' },
-          { id: '2', employeeName: 'John Doe', type: 'Vacation', startDate: '2026-04-10', endDate: '2026-04-15', reason: 'Family trip', status: 'Pending' },
-          { id: '3', employeeName: 'Kyle Reese', type: 'Personal Leave', startDate: '2026-03-25', endDate: '2026-03-25', reason: 'Personal errands', status: 'Pending' }
-        ]);
-      }, 1000);
-    });
+  getApprovals: async (): Promise<ApprovalItem[]> => {
+    try {
+      const response = await client.get('/approvals');
+      return response.data;
+    } catch (error) {
+      return [];
+    }
   },
 
-  actionRequest: async (id: string, action: 'Approved' | 'Rejected') => {
-    return new Promise<{ success: boolean; id: string; status: string }>((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true, id, status: action });
-      }, 1000);
-    });
-  }
+  getPendingApprovals: async (): Promise<ApprovalItem[]> => {
+    try {
+      const response = await client.get('/approvals?status=Pending');
+      // If backend doesn't support filter, we filter manually
+      if (Array.isArray(response.data)) {
+        return response.data.filter((a: any) => a.status === 'Pending');
+      }
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  },
+
+  approve: async (id: string): Promise<{ success: boolean; data?: ApprovalItem }> => {
+    try {
+      const response = await client.put(`/approvals/${id}/approve`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+
+  reject: async (id: string, reason?: string): Promise<{ success: boolean; data?: ApprovalItem }> => {
+    try {
+      const response = await client.put(`/approvals/${id}/reject`, { reason });
+      return { success: true, data: response.data };
+    } catch (error) {
+      return { success: false };
+    }
+  },
 };

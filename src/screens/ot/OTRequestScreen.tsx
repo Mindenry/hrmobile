@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  TextInput, 
-  Image, 
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
   Platform
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,19 +17,23 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
+import { otApi } from '../../api/ot.api';
 
-const otTypeOptions = [
-  'Normal OT',
-  'Weekend OT',
-  'Holiday OT',
-  'Night Shift OT',
-];
+import { useLanguage } from '../../utils/i18n';
 
 export const OTRequestScreen = () => {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  
+
+  const otTypeOptions = [
+    { value: 'Weekday', label: t('otWeekday') },
+    { value: 'Weekend', label: t('otWeekend') },
+    { value: 'Holiday', label: t('otHoliday') },
+  ];
+
   const [otType, setOtType] = useState('');
+  const [otTypeTh, setOtTypeTh] = useState('');
   const [showTypePicker, setShowTypePicker] = useState(false);
   const [date, setDate] = useState<Date | null>(null);
   const [startTime, setStartTime] = useState<Date | null>(null);
@@ -56,7 +60,7 @@ export const OTRequestScreen = () => {
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      setAlertConfig({ type: 'error', message: 'Permission to access photos is required' });
+      setAlertConfig({ type: 'error', message: t('alertPermission') });
       setShowAlert(true);
       return;
     }
@@ -78,34 +82,47 @@ export const OTRequestScreen = () => {
 
   const handleSubmit = async () => {
     if (!otType) {
-      setAlertConfig({ type: 'error', message: 'Please select OT type' });
+      setAlertConfig({ type: 'error', message: t('alertSelectType') });
       setShowAlert(true);
       return;
     }
     if (!date) {
-      setAlertConfig({ type: 'error', message: 'Please select date' });
+      setAlertConfig({ type: 'error', message: t('alertSelectDate') });
       setShowAlert(true);
       return;
     }
     if (!startTime || !endTime) {
-      setAlertConfig({ type: 'error', message: 'Please select start and end time' });
+      setAlertConfig({ type: 'error', message: t('alertSelectTime') });
       setShowAlert(true);
       return;
     }
     if (!reason.trim()) {
-      setAlertConfig({ type: 'error', message: 'Please enter a reason' });
+      setAlertConfig({ type: 'error', message: t('alertReason') });
       setShowAlert(true);
       return;
     }
 
     setLoading(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
-      setAlertConfig({ type: 'success', message: 'Application Submitted.' });
+
+    try {
+      await otApi.submitOTRequest({
+        date: dayjs(date).format('YYYY-MM-DD'),
+        startTime: dayjs(startTime).format('HH:mm'),
+        endTime: dayjs(endTime).format('HH:mm'),
+        hours: parseFloat(calculateHours() as string) || 0,
+        type: otType as any,
+        typeTh: otTypeTh,
+        reason: reason.trim(),
+      });
+
+      setAlertConfig({ type: 'success', message: t('otRequestSuccess') });
       setShowAlert(true);
-    }, 1000);
+    } catch (error) {
+      setAlertConfig({ type: 'error', message: t('error') });
+      setShowAlert(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAlertClose = () => {
@@ -122,41 +139,42 @@ export const OTRequestScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>OT Request</Text>
+        <Text variant="labelLarge" style={styles.headerTitle}>{t('requestOT')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
         {/* OT Type Dropdown */}
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.dropdown}
           onPress={() => setShowTypePicker(!showTypePicker)}
         >
-          <Text 
-            variant="bodyMedium" 
-            color={otType ? theme.colors.secondary : theme.colors.custom.neutral[500]}
+          <Text
+            variant="bodyMedium"
+            color={otTypeTh ? theme.colors.secondary : theme.colors.custom.neutral[500]}
           >
-            {otType || 'Choose OT Type'}
+            {otTypeTh || t('selectOTType')}
           </Text>
           <Ionicons name="chevron-down" size={20} color={theme.colors.custom.neutral[500]} />
         </TouchableOpacity>
-        
+
         {showTypePicker && (
           <View style={styles.pickerOptions}>
             {otTypeOptions.map((type) => (
-              <TouchableOpacity 
-                key={type}
+              <TouchableOpacity
+                key={type.value}
                 style={styles.pickerOption}
                 onPress={() => {
-                  setOtType(type);
+                  setOtType(type.value);
+                  setOtTypeTh(type.label);
                   setShowTypePicker(false);
                 }}
               >
-                <Text variant="bodyMedium">{type}</Text>
+                <Text variant="bodyMedium">{type.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -165,15 +183,15 @@ export const OTRequestScreen = () => {
         {/* Form Card */}
         <View style={styles.formCard}>
           {/* Date Picker */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.inputRow}
             onPress={() => setShowDatePicker(true)}
           >
-            <Text 
-              variant="bodyMedium" 
+            <Text
+              variant="bodyMedium"
               color={date ? theme.colors.secondary : theme.colors.custom.neutral[500]}
             >
-              {date ? dayjs(date).format('YYYY-MM-DD') : 'Pick Date'}
+              {date ? dayjs(date).format('YYYY-MM-DD') : t('selectDate')}
             </Text>
             <Ionicons name="calendar-outline" size={20} color={theme.colors.custom.neutral[500]} />
           </TouchableOpacity>
@@ -192,35 +210,35 @@ export const OTRequestScreen = () => {
 
           {/* Time Pickers Row */}
           <View style={styles.timeRow}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.timeInput}
               onPress={() => setShowStartTimePicker(true)}
             >
-              <Text 
-                variant="bodySmall" 
+              <Text
+                variant="bodySmall"
                 color={startTime ? theme.colors.secondary : theme.colors.custom.neutral[500]}
               >
-                {startTime ? dayjs(startTime).format('HH:mm') : 'Start Time'}
+                {startTime ? dayjs(startTime).format('HH:mm') : t('startTime')}
               </Text>
               <Ionicons name="time-outline" size={18} color={theme.colors.custom.neutral[500]} />
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.timeInput}
               onPress={() => setShowEndTimePicker(true)}
             >
-              <Text 
-                variant="bodySmall" 
+              <Text
+                variant="bodySmall"
                 color={endTime ? theme.colors.secondary : theme.colors.custom.neutral[500]}
               >
-                {endTime ? dayjs(endTime).format('HH:mm') : 'End Time'}
+                {endTime ? dayjs(endTime).format('HH:mm') : t('endTime')}
               </Text>
               <Ionicons name="time-outline" size={18} color={theme.colors.custom.neutral[500]} />
             </TouchableOpacity>
 
             <View style={styles.hoursBox}>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                {calculateHours() || 'Hrs.'}
+                {calculateHours() || t('hrs')}
               </Text>
             </View>
           </View>
@@ -252,7 +270,7 @@ export const OTRequestScreen = () => {
           {/* Reason Text Area */}
           <TextInput
             style={styles.reasonInput}
-            placeholder="Reason of Requesting"
+            placeholder={t('reason')}
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={reason}
             onChangeText={setReason}
@@ -262,12 +280,12 @@ export const OTRequestScreen = () => {
           />
 
           {/* Add Picture */}
-          <Text variant="labelMedium" style={styles.addPictureLabel}>Add Picture</Text>
+          <Text variant="labelMedium" style={styles.addPictureLabel}>{t('attachImage')}</Text>
           <View style={styles.imagesRow}>
             {images.map((uri, index) => (
               <View key={index} style={styles.imageContainer}>
                 <Image source={{ uri }} style={styles.image} />
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.removeImage}
                   onPress={() => removeImage(index)}
                 >
@@ -286,20 +304,20 @@ export const OTRequestScreen = () => {
 
       {/* Bottom Buttons */}
       <View style={[styles.bottomButtons, { paddingBottom: insets.bottom + 16 }]}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.submitButton, loading && styles.buttonDisabled]}
           onPress={handleSubmit}
           disabled={loading}
         >
           <Text variant="labelLarge" color="white">
-            {loading ? 'Submitting...' : 'Request OT'}
+            {loading ? t('loading') : t('submit')}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.cancelButton}
           onPress={() => navigation.goBack()}
         >
-          <Text variant="labelLarge" color={theme.colors.secondary}>Cancel</Text>
+          <Text variant="labelLarge" color={theme.colors.secondary}>{t('cancel')}</Text>
         </TouchableOpacity>
       </View>
 

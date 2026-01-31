@@ -7,7 +7,9 @@ import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { AuthStackParamList } from '../../navigation/types';
 import { TextInput } from 'react-native-paper';
-import { authApi } from '../../api/auth.api';
+
+import { useAppDispatch } from '../../hooks/redux';
+import { login } from '../../store/slices/authSlice';
 import { Ionicons } from '@expo/vector-icons';
 
 type LoginScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
@@ -21,15 +23,19 @@ export const LoginScreen = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleContinue = async () => {
-    if (!email) return;
-    
+  const dispatch = useAppDispatch();
+
+  const handleLogin = async () => {
+    if (!email || !password) return;
+
     setLoading(true);
     try {
-      await authApi.sendOTP(email);
-      navigation.navigate('OTPVerification', { identifier: email });
+      // @ts-ignore
+      await dispatch(login({ email, password })).unwrap();
+      // Navigation handled by auth state listener or automatically if protected route
     } catch (error) {
       console.error(error);
+      alert('Login failed: ' + error);
     } finally {
       setLoading(false);
     }
@@ -47,11 +53,11 @@ export const LoginScreen = () => {
       </ImageBackground>
 
       {/* Bottom Sheet Form */}
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.formContainer}
       >
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -66,7 +72,7 @@ export const LoginScreen = () => {
               <Text style={{ color: '#E74C3C', fontWeight: 'bold' }}>HR</Text>
             </Text>
           </View>
-          
+
           <Text variant="bodyMedium" style={styles.tagline}>
             Let's have a good work together.
           </Text>
@@ -102,8 +108,8 @@ export const LoginScreen = () => {
                 activeUnderlineColor="transparent"
                 secureTextEntry={!showPassword}
                 right={
-                  <TextInput.Icon 
-                    icon={showPassword ? "eye" : "eye-off"} 
+                  <TextInput.Icon
+                    icon={showPassword ? "eye" : "eye-off"}
                     onPress={() => setShowPassword(!showPassword)}
                     color="rgba(255,255,255,0.7)"
                   />
@@ -113,7 +119,7 @@ export const LoginScreen = () => {
 
             {/* Remember Me & Forgot Password */}
             <View style={styles.optionsRow}>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.checkboxRow}
                 onPress={() => setRememberMe(!rememberMe)}
               >
@@ -130,13 +136,13 @@ export const LoginScreen = () => {
             </View>
 
             {/* Continue Button */}
-            <TouchableOpacity 
-              style={[styles.continueButton, (!email || loading) && styles.buttonDisabled]}
-              onPress={handleContinue}
-              disabled={!email || loading}
+            <TouchableOpacity
+              style={[styles.continueButton, (!email || !password || loading) && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={!email || !password || loading}
             >
               <Text variant="labelLarge" style={{ color: 'white' }}>
-                {loading ? 'Loading...' : 'Continue'}
+                {loading ? 'Logging in...' : 'Login'}
               </Text>
             </TouchableOpacity>
 
