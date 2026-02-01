@@ -18,10 +18,13 @@ export interface ClockInResponse {
   success: boolean;
   message: string;
   data?: AttendanceRecord;
+  code?: string;
+  distance?: number;
+  maxRadius?: number;
 }
 
 export const attendanceApi = {
-  clockIn: async (location: { lat: number; lng: number; address: string }): Promise<ClockInResponse> => {
+  clockIn: async (location: { lat: number; lng: number; address: string; photoUrl?: string | null }): Promise<ClockInResponse> => {
     try {
       const response = await client.post('/attendance/clock-in', location);
       return {
@@ -30,20 +33,36 @@ export const attendanceApi = {
         data: response.data,
       };
     } catch (error: any) {
-      return { success: false, message: error.response?.data?.message || 'Clock in failed' };
+      const errorMessage = error.response?.data?.message || 'Clock in failed';
+      const errorCode = error.response?.data?.code;
+      return { 
+        success: false, 
+        message: errorMessage,
+        code: errorCode,
+        distance: error.response?.data?.distance,
+        maxRadius: error.response?.data?.maxRadius
+      };
     }
   },
 
-  clockOut: async (): Promise<ClockInResponse> => {
+  clockOut: async (location: { lat: number; lng: number; address: string; photoUrl?: string | null }): Promise<ClockInResponse> => {
     try {
-      const response = await client.post('/attendance/clock-out');
+      const response = await client.post('/attendance/clock-out', location);
       return {
         success: true,
         message: 'ลงเวลาออกงานสำเร็จ',
         data: response.data,
       };
     } catch (error: any) {
-      return { success: false, message: error.response?.data?.message || 'Clock out failed' };
+      const errorMessage = error.response?.data?.message || 'Clock out failed';
+      const errorCode = error.response?.data?.code;
+      return { 
+        success: false, 
+        message: errorMessage,
+        code: errorCode,
+        distance: error.response?.data?.distance,
+        maxRadius: error.response?.data?.maxRadius
+      };
     }
   },
 

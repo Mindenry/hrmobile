@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
@@ -54,6 +54,13 @@ export const LeaveHistoryScreen = () => {
     fetchData();
   }, []);
 
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchData();
+    }, [dispatch])
+  );
+
   // Filter history
   const filteredHistory = history.filter((item) => {
     const matchesSearch = !searchQuery ||
@@ -97,7 +104,7 @@ export const LeaveHistoryScreen = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>

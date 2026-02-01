@@ -60,7 +60,7 @@ export const PendingApprovalScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
       {/* Background Decoration */}
       <View style={styles.bgCircle1} />
       <View style={styles.bgCircle2} />

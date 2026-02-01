@@ -27,13 +27,22 @@ export interface LeaveRequest {
 
 export const leaveApi = {
   getBalances: async (): Promise<LeaveType[]> => {
-    // Backend doesn't have balances endpoint yet, retain mock or empty
-    // For now, return static data to avoid breaking UI
-    return [
-      { id: 'sick', name: 'Sick Leave', nameTh: 'ลาป่วย', quota: 30, used: 2, remaining: 28, color: '#FFB74D', icon: 'medkit-outline' },
-      { id: 'business', name: 'Business Leave', nameTh: 'ลากิจ', quota: 7, used: 1, remaining: 6, color: '#4FC3F7', icon: 'briefcase-outline' },
-      { id: 'vacation', name: 'Annual Leave', nameTh: 'ลาพักร้อน', quota: 10, used: 5, remaining: 5, color: '#81C784', icon: 'airplane-outline' },
-    ];
+    try {
+      const response = await client.get('/leaves/balances');
+      return response.data.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        nameTh: item.nameTh,
+        quota: item.quota || 0,
+        used: item.used || 0,
+        remaining: item.remaining || 0,
+        color: item.color || '#9E9E9E',
+      }));
+    } catch (error) {
+      console.error('Get balances error:', error);
+      // Return empty array if error, not mock data
+      return [];
+    }
   },
 
   getHistory: async (): Promise<LeaveRequest[]> => {

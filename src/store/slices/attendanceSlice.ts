@@ -64,30 +64,46 @@ export const fetchMonthlyAttendance = createAsyncThunk(
 
 export const clockIn = createAsyncThunk(
   'attendance/clockIn',
-  async (location: { lat: number; lng: number; address: string }, { rejectWithValue }) => {
+  async (location: { lat: number; lng: number; address: string; photoUrl?: string | null }, { rejectWithValue }) => {
     try {
       const response = await attendanceApi.clockIn(location);
       if (response.success) {
         return { data: response.data, location };
       }
-      return rejectWithValue(response.message);
-    } catch (error) {
-      return rejectWithValue('Clock in failed');
+      return rejectWithValue({
+        message: response.message,
+        code: response.code,
+        distance: response.distance,
+        maxRadius: response.maxRadius
+      });
+    } catch (error: any) {
+      return rejectWithValue({
+        message: 'Clock in failed',
+        code: 'UNKNOWN_ERROR'
+      });
     }
   }
 );
 
 export const clockOut = createAsyncThunk(
   'attendance/clockOut',
-  async (_, { rejectWithValue }) => {
+  async (location: { lat: number; lng: number; address: string; photoUrl?: string | null }, { rejectWithValue }) => {
     try {
-      const response = await attendanceApi.clockOut();
+      const response = await attendanceApi.clockOut(location);
       if (response.success) {
         return response.data;
       }
-      return rejectWithValue(response.message);
-    } catch (error) {
-      return rejectWithValue('Clock out failed');
+      return rejectWithValue({
+        message: response.message,
+        code: response.code,
+        distance: response.distance,
+        maxRadius: response.maxRadius
+      });
+    } catch (error: any) {
+      return rejectWithValue({
+        message: 'Clock out failed',
+        code: 'UNKNOWN_ERROR'
+      });
     }
   }
 );
@@ -117,10 +133,18 @@ const attendanceSlice = createSlice({
         state.today = action.payload;
         if (action.payload?.clockIn) {
           state.clockInTime = action.payload.clockIn;
-          state.isClockedIn = !action.payload.clockOut;
+          // User is clocked in only if there's a clockIn time and no clockOut time
+          state.isClockedIn = !!action.payload.clockIn && !action.payload.clockOut;
+        } else {
+          state.clockInTime = null;
+          state.isClockedIn = false;
         }
         if (action.payload?.clockOut) {
           state.clockOutTime = action.payload.clockOut;
+          // If clockOut exists, user is no longer clocked in
+          state.isClockedIn = false;
+        } else {
+          state.clockOutTime = null;
         }
         if (action.payload?.location) {
           state.location = action.payload.location;
@@ -173,7 +197,8 @@ const attendanceSlice = createSlice({
       })
       .addCase(clockOut.rejected, (state, action) => {
         state.isClockingOut = false;
-        state.error = action.payload as string;
+        const payload = action.payload as any;
+        state.error = payload?.message || 'Clock out failed';
       });
   },
 });

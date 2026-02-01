@@ -3,13 +3,13 @@ import { View, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainTabParamList } from '../../navigation/types';
-import { useAppSelector } from '../../hooks/redux';
+import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { useLocation } from '../../hooks/useLocation';
 import { Ionicons } from '@expo/vector-icons';
-
+import { fetchTodayAttendance } from '../../store/slices/attendanceSlice';
 import { useLanguage } from '../../utils/i18n';
 
 // ... imports
@@ -17,14 +17,31 @@ import { useLanguage } from '../../utils/i18n';
 export const ClockInCard = () => {
   const { t, locale } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
+  const dispatch = useAppDispatch();
 
   // Format date based on locale
-  const currentDate = dayjs().locale(locale).format(locale === 'th' ? 'D MMMM BBBB' : 'D MMMM, YYYY');
+  const formatDate = () => {
+    if (locale === 'th') {
+      // Thai format: D MMMM พ.ศ. (Buddhist Era)
+      const year = dayjs().year() + 543; // Convert to Buddhist Era
+      const month = dayjs().format('MMMM');
+      const day = dayjs().format('D');
+      return `${day} ${month} ${year}`;
+    } else {
+      return dayjs().format('D MMMM, YYYY');
+    }
+  };
+  const currentDate = formatDate();
   
   const { isClockedIn, clockInTime, clockOutTime, location: savedLocation } = useAppSelector((state) => state.attendance);
   const { location: currentLocation, address, loadingAddress } = useLocation();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [displayTime, setDisplayTime] = useState(dayjs().format('HH:mm'));
+
+  // Check if user has already clocked out today
+  // If clockOutTime exists, user cannot clock in again today
+  const hasClockedOut = !!clockOutTime;
+  const canClockIn = !isClockedIn && !hasClockedOut;
 
   // Update time every second
   useEffect(() => {
@@ -34,13 +51,35 @@ export const ClockInCard = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Refresh attendance data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      // @ts-ignore
+      dispatch(fetchTodayAttendance());
+    }, [dispatch])
+  );
+
+  // Auto-refresh attendance status every 30 seconds
+  useEffect(() => {
+    // @ts-ignore
+    dispatch(fetchTodayAttendance());
+    const interval = setInterval(() => {
+      // @ts-ignore
+      dispatch(fetchTodayAttendance());
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [dispatch]);
+
   const handleClockPress = () => {
     if (isClockedIn) {
+      // User is clocked in, show confirmation to clock out
       setShowConfirmModal(true);
-    } else {
+    } else if (canClockIn) {
+      // User can clock in
       // @ts-ignore
       navigation.navigate('FaceScan', { mode: 'CLOCK_IN' });
     }
+    // If hasClockedOut is true, do nothing (button should be hidden)
   };
 
   const handleConfirmClockOut = () => {
@@ -93,17 +132,30 @@ export const ClockInCard = () => {
         </View>
 
         {/* Right Section - Clock Button */}
-        <TouchableOpacity 
-          style={[styles.clockButton, isClockedIn && styles.clockOutButton]} 
-          onPress={handleClockPress}
-        >
-          <Text variant="displayMedium" style={styles.clockTime}>
-            {displayTime}
-          </Text>
-          <Text variant="labelLarge" style={styles.clockLabel}>
-            {isClockedIn ? t('clockOut') : t('clockIn')}
-          </Text>
-        </TouchableOpacity>
+        {/* Only show button if user can clock in or is clocked in (not if already clocked out) */}
+        {(canClockIn || isClockedIn) && (
+          <TouchableOpacity 
+            style={[styles.clockButton, isClockedIn && styles.clockOutButton]} 
+            onPress={handleClockPress}
+          >
+            <Text variant="displayMedium" style={styles.clockTime}>
+              {displayTime}
+            </Text>
+            <Text variant="labelLarge" style={styles.clockLabel}>
+              {isClockedIn ? t('clockOut') : t('clockIn')}
+            </Text>
+          </TouchableOpacity>
+        )}
+        
+        {/* Show message if already clocked out */}
+        {hasClockedOut && !isClockedIn && (
+          <View style={styles.completedContainer}>
+            <Ionicons name="checkmark-circle" size={24} color={theme.colors.custom.status.success} />
+            <Text variant="labelMedium" style={styles.completedText}>
+              {t('alreadyClockedOut')}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Confirmation Modal */}
@@ -148,7 +200,7 @@ export const ClockInCard = () => {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginTop: -40,
+    marginTop: -30,
     marginBottom: 16,
   },
   container: {
@@ -266,5 +318,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 12,
     backgroundColor: theme.colors.primary,
+  },
+  completedContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    paddingHorizontal: 24,
+    gap: 8,
+  },
+  completedText: {
+    color: theme.colors.custom.status.success,
+    fontWeight: '600',
   },
 });

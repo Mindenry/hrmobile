@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
-import { useAppSelector } from '../../hooks/redux';
+import { useAppDispatch, useAppSelector } from '../../hooks/redux';
+import { fetchLeaveData } from '../../store/slices/leaveSlice';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { useLanguage } from '../../utils/i18n';
@@ -16,8 +17,18 @@ export const LeaveDetailScreen = () => {
   const route = useRoute<any>();
   const leaveId = route.params?.leaveId;
 
+  const dispatch = useAppDispatch();
   const { history } = useAppSelector((state) => state.leave);
   const { user } = useAppSelector((state) => state.auth);
+  
+  // Refresh leave data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      // @ts-ignore
+      dispatch(fetchLeaveData());
+    }, [dispatch])
+  );
+
   const leaveItem = history.find((item) => item.id === leaveId) || {
     id: '1',
     type: 'Sick Leave',
@@ -65,7 +76,7 @@ export const LeaveDetailScreen = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>

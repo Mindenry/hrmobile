@@ -9,7 +9,7 @@ import {
     Platform
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -73,6 +73,13 @@ export const PayrollScreen = () => {
         fetchPayrollData();
     }, [startDate, endDate]);
 
+    // Refresh data when screen comes into focus
+    useFocusEffect(
+        React.useCallback(() => {
+            fetchPayrollData();
+        }, [startDate, endDate])
+    );
+
     const handleViewPDF = (item: PayrollItem) => {
         // In real app, this would open the PDF
         // For now, just show a toast or navigate to a PDF viewer
@@ -92,7 +99,7 @@ export const PayrollScreen = () => {
     return (
         <View style={styles.container}>
             {/* Dark Header */}
-            <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+            <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
                     <Ionicons name="chevron-back" size={24} color="white" />
                 </TouchableOpacity>

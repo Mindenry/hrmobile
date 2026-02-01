@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../utils/i18n';
 import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -200,7 +200,7 @@ export const ApprovalScreen = () => {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 30 }]}>
         <Text variant="headlineSmall" style={styles.headerTitle}>{t('myRequests')}</Text>
       </View>
 

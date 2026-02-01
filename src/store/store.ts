@@ -7,11 +7,13 @@ import attendanceReducer from './slices/attendanceSlice';
 import leaveReducer from './slices/leaveSlice';
 import approvalReducer from './slices/approvalSlice';
 import notificationReducer from './slices/notificationSlice';
+import companyReducer from './slices/companySlice';
+import { injectStore } from '../services/api/client';
 
 const persistConfig = {
   key: 'root',
   storage: AsyncStorage,
-  whitelist: ['auth', 'attendance', 'leave', 'approval', 'notification'],
+  whitelist: ['auth', 'attendance', 'leave', 'approval', 'notification', 'company'],
 };
 
 const rootReducer = combineReducers({
@@ -20,6 +22,7 @@ const rootReducer = combineReducers({
   leave: leaveReducer,
   approval: approvalReducer,
   notification: notificationReducer,
+  company: companyReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
@@ -33,6 +36,9 @@ export const store = configureStore({
       },
     }),
 });
+
+// Inject store into API client to break circular dependency
+injectStore(store);
 
 export const persistor = persistStore(store);
 

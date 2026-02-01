@@ -3,6 +3,9 @@ export type AuthStackParamList = {
   SignUp: undefined;
   OTPVerification: { identifier: string };
   PendingApproval: { email: string; phone: string };
+  AcceptInvite: undefined;
+  CompleteInvite: { email: string };
+  ForgotPassword: undefined;
 };
 
 export type MainTabParamList = {
@@ -21,6 +24,9 @@ export type MainTabParamList = {
   Notification: undefined;
   Profile: undefined;
   Payroll: undefined;
+  Appointments: undefined;
+  AppointmentDetail: { id: number };
+  CreateAppointment: undefined;
 };
 
 export type RootStackParamList = {

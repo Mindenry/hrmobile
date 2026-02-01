@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +10,7 @@ import dayjs from 'dayjs';
 import { fetchNotifications, markRead, markAllRead } from '../../store/slices/notificationSlice';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { useLanguage } from '../../utils/i18n';
+import { MainTabParamList } from '../../navigation/types';
 
 type NotificationType = 'info' | 'warning' | 'approval';
 
@@ -34,6 +37,7 @@ const getTypeFromTitle = (title: string): NotificationType => {
 export const NotificationScreen = () => {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
   const { items, isLoading } = useAppSelector(state => state.notification);
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,12 +45,43 @@ export const NotificationScreen = () => {
   useEffect(() => {
     // @ts-ignore
     dispatch(fetchNotifications());
-  }, []);
-
-  const handleMarkRead = (id: string, read: boolean) => {
-    if (!read) {
+    
+    // Set up interval to check for new notifications every 30 seconds
+    const interval = setInterval(() => {
       // @ts-ignore
-      dispatch(markRead(id));
+      dispatch(fetchNotifications());
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [dispatch]);
+
+  const handleNotificationPress = (item: any) => {
+    // Mark as read if not read
+    if (!item.read) {
+      // @ts-ignore
+      dispatch(markRead(item.id));
+    }
+
+    // Navigate based on notification type and relatedId
+    if (item.relatedId) {
+      switch (item.type) {
+        case 'appointment':
+          // @ts-ignore
+          navigation.navigate('AppointmentDetail', { id: parseInt(item.relatedId) });
+          break;
+        case 'leave':
+        case 'approval':
+          // @ts-ignore
+          navigation.navigate('LeaveDetail', { leaveId: item.relatedId });
+          break;
+        case 'ot':
+          // @ts-ignore
+          navigation.navigate('OT');
+          break;
+        default:
+          // For other types, just mark as read
+          break;
+      }
     }
   };
 
@@ -63,7 +98,7 @@ export const NotificationScreen = () => {
     return (
       <TouchableOpacity
         style={[styles.item, !isRead && styles.unread]}
-        onPress={() => handleMarkRead(item.id, item.read)}
+        onPress={() => handleNotificationPress(item)}
         activeOpacity={0.7}
       >
         <View style={[styles.iconBox, { backgroundColor: iconStyle.bg }]}>
@@ -86,7 +121,7 @@ export const NotificationScreen = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 30 }]}>
         <Text variant="titleLarge" style={styles.headerTitle}>{t('notification')}</Text>
       </View>
 

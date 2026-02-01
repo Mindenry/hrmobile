@@ -48,7 +48,8 @@ export const OTPVerificationScreen = () => {
   const handleResend = async () => {
     if (timer > 0) return;
     setTimer(60);
-    await authApi.sendOTP(identifier);
+    // await authApi.sendOTP(identifier);
+    console.warn('sendOTP not implemented');
   };
 
   return (
@@ -64,7 +65,7 @@ export const OTPVerificationScreen = () => {
 
       {/* Bottom Sheet Form */}
       <View style={[styles.formContainer, { paddingBottom: insets.bottom + 20 }]}>
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -114,7 +115,7 @@ export const OTPVerificationScreen = () => {
           </View>
 
           {/* Verify Button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.verifyButton, (otp.length !== 6 || loading) && styles.buttonDisabled]}
             onPress={handleVerify}
             disabled={otp.length !== 6 || loading}
@@ -125,9 +126,9 @@ export const OTPVerificationScreen = () => {
           </TouchableOpacity>
 
           {/* Resend */}
-          <TouchableOpacity 
-            onPress={handleResend} 
-            disabled={timer > 0} 
+          <TouchableOpacity
+            onPress={handleResend}
+            disabled={timer > 0}
             style={styles.resendContainer}
           >
             <Text variant="bodyMedium" color={timer > 0 ? theme.colors.custom.neutral[500] : theme.colors.primary}>
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 32,
-    paddingTop: 24,
+    paddingTop: 44,
   },
   backButton: {
     flexDirection: 'row',

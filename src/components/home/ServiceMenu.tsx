@@ -33,7 +33,7 @@ export const ServiceMenu = () => {
 
   return (
     <View style={styles.container}>
-      <Text variant="labelLarge" style={styles.sectionTitle}>Service</Text>
+      <Text variant="labelLarge" style={styles.sectionTitle}>{t('service')}</Text>
 
       <ScrollView
         horizontal

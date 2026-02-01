@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
-import { logout, setUser } from '../../store/slices/authSlice';
+import { logout, setUser, fetchUser } from '../../store/slices/authSlice';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomAlert } from '../../components/common/CustomAlert';
 import { userApi } from '../../api/user.api';
@@ -21,16 +22,18 @@ interface MenuItemType {
   onPress: () => void;
 }
 
-const languages = [
-  { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'th', name: 'ไทย', flag: '🇹🇭' },
-];
+// Languages will be defined inside component to access t()
 
 export const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(state => state.auth);
   const { t, locale, changeLanguage } = useLanguage();
+  
+  const languages = [
+    { code: 'en', name: t('english'), flag: '🇺🇸' },
+    { code: 'th', name: t('thai'), flag: '🇹🇭' },
+  ];
 
   // States for modals
   const [showPersonalInfo, setShowPersonalInfo] = useState(false);
@@ -57,6 +60,45 @@ export const ProfileScreen = () => {
   // ... (keep existing phone states)
   const [phoneNumber, setPhoneNumber] = useState('0812345678');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
+
+  // New Form Data State
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    firstNameTh: '',
+    lastNameTh: '',
+    phone: ''
+  });
+
+  // Refresh user data when screen is focused
+  useFocusEffect(
+    React.useCallback(() => {
+      // Fetch latest user data from server
+      if (user?.id) {
+        dispatch(fetchUser());
+      }
+    }, [dispatch, user?.id])
+  );
+
+  React.useEffect(() => {
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        firstNameTh: user.firstNameTh || '',
+        lastNameTh: user.lastNameTh || '',
+        phone: user.phone || ''
+      });
+
+      // Auto-open if missing info (Onboarding Logic)
+      if (!user.firstName || !user.lastName || !user.phone) {
+        setShowPersonalInfo(true);
+        setIsEditingPhone(true);
+        // Optionally show an alert explaining why
+        // Alert.alert('Welcome', 'Please complete your profile information.');
+      }
+    }
+  }, [user]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -85,26 +127,26 @@ export const ProfileScreen = () => {
 
         // Upload
         const uploadRes = await userApi.uploadAvatar(imageUri);
-        
+
         if (uploadRes.success && uploadRes.url) {
-            // Update profile with new image URL
-            if (user?.id) {
-                // Ensure URL is relative if it comes back absolute, or handle as is. 
-                // Our upload usually returns '/uploads/...'
-                const updateRes = await userApi.updateProfile(parseInt(user.id), { profileImage: uploadRes.url });
-                
-                if (updateRes.success && updateRes.user) {
-                    dispatch(setUser(updateRes.user));
-                    setAlertConfig({ type: 'success', message: t('uploadSuccess') });
-                    setShowAlert(true);
-                } else {
-                     setAlertConfig({ type: 'error', message: t('uploadFailed') });
-                     setShowAlert(true);
-                }
+          // Update profile with new image URL
+          if (user?.id) {
+            // Ensure URL is relative if it comes back absolute, or handle as is. 
+            // Our upload usually returns '/uploads/...'
+            const updateRes = await userApi.updateProfile(parseInt(user.id), { profileImage: uploadRes.url });
+
+            if (updateRes.success && updateRes.user) {
+              dispatch(setUser(updateRes.user));
+              setAlertConfig({ type: 'success', message: t('uploadSuccess') });
+              setShowAlert(true);
+            } else {
+              setAlertConfig({ type: 'error', message: t('uploadFailed') });
+              setShowAlert(true);
             }
+          }
         } else {
-            setAlertConfig({ type: 'error', message: t('uploadFailed') });
-            setShowAlert(true);
+          setAlertConfig({ type: 'error', message: t('uploadFailed') });
+          setShowAlert(true);
         }
       }
     } catch (error) {
@@ -200,7 +242,7 @@ export const ProfileScreen = () => {
 
   const handleLanguageChange = (langCode: string) => {
     changeLanguage(langCode);
-    setAlertConfig({ type: 'success', message: langCode === 'th' ? 'เปลี่ยนภาษาเป็นภาษาไทยแล้ว' : 'Language changed to English' });
+    setAlertConfig({ type: 'success', message: langCode === 'th' ? t('languageChangedToThai') : t('languageChangedToEnglish') });
     setShowAlert(true);
     setShowLanguage(false);
   };
@@ -222,7 +264,7 @@ export const ProfileScreen = () => {
       icon: 'globe-outline',
       label: t('language'),
       labelTH: 'ภาษา',
-      value: locale === 'th' ? 'ไทย' : 'English',
+      value: locale === 'th' ? t('thai') : t('english'),
       onPress: () => setShowLanguage(true),
     },
   ];
@@ -230,26 +272,26 @@ export const ProfileScreen = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header with Avatar */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <View style={styles.headerContent}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               {user?.profileImage ? (
-                <Image 
-                    source={{ uri: user.profileImage.startsWith('http') ? user.profileImage : `${API_URL.replace('/api', '')}${user.profileImage}` }} 
-                    style={{ width: 100, height: 100, borderRadius: 50 }}
+                <Image
+                  source={{ uri: user.profileImage.startsWith('http') ? user.profileImage : `${API_URL.replace('/api', '')}${user.profileImage}` }}
+                  style={{ width: 100, height: 100, borderRadius: 50 }}
                 />
               ) : (
                 <Text variant="displaySmall" style={styles.avatarText}>
-                    {user?.firstName?.charAt(0) || 'U'}
+                  {user?.firstName?.charAt(0) || 'U'}
                 </Text>
               )}
             </View>
             <TouchableOpacity style={styles.editAvatarBtn} onPress={handleImagePick} disabled={uploading}>
               {uploading ? (
-                 <ActivityIndicator size="small" color="white" />
+                <ActivityIndicator size="small" color="white" />
               ) : (
-                 <Ionicons name="camera" size={14} color="white" />
+                <Ionicons name="camera" size={14} color="white" />
               )}
             </TouchableOpacity>
           </View>
@@ -318,16 +360,56 @@ export const ProfileScreen = () => {
 
       {/* Personal Info Modal */}
       <Modal visible={showPersonalInfo} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => {
-              setShowPersonalInfo(false);
-              setIsEditingPhone(false);
-            }}>
-              <Ionicons name="close" size={28} color={theme.colors.secondary} />
+        <View style={styles.modalContainer}>
+          {/* Dark Header */}
+          <View style={[styles.modalHeader, { paddingTop: insets.top + 20 }]}>
+            <TouchableOpacity 
+              onPress={() => {
+                setShowPersonalInfo(false);
+                setIsEditingPhone(false);
+              }}
+              style={styles.modalCloseButton}
+            >
+              <Ionicons name="chevron-back" size={24} color="white" />
             </TouchableOpacity>
-            <Text variant="titleMedium" style={styles.modalTitle}>{t('personalInfo')}</Text>
-            <View style={{ width: 28 }} />
+            <Text variant="labelLarge" style={styles.modalHeaderTitle}>{t('personalInfo')}</Text>
+            <TouchableOpacity 
+              onPress={async () => {
+                if (isEditingPhone) {
+                  // Save Action
+                  try {
+                    if (!user?.id) return;
+
+                    const updateData = {
+                      firstName: formData.firstName,
+                      lastName: formData.lastName,
+                      firstNameTh: formData.firstNameTh,
+                      lastNameTh: formData.lastNameTh,
+                      phone: formData.phone
+                    };
+
+                    const response = await userApi.updateProfile(parseInt(user.id), updateData);
+
+                    if (response.success && response.user) {
+                      dispatch(setUser(response.user));
+                      setIsEditingPhone(false);
+                      Alert.alert('Success', 'บันทึกข้อมูลเรียบร้อยแล้ว');
+                    } else {
+                      Alert.alert('Error', 'บันทึกข้อมูลไม่สำเร็จ');
+                    }
+                  } catch (err) {
+                    Alert.alert('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+                  }
+                } else {
+                  setIsEditingPhone(true);
+                }
+              }}
+              style={styles.modalActionButton}
+            >
+              <Text variant="labelLarge" style={styles.modalActionText}>
+                {isEditingPhone ? t('save') : t('edit')}
+              </Text>
+            </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
@@ -340,93 +422,113 @@ export const ProfileScreen = () => {
                 </View>
               </View>
 
-              <InfoRow label={t('myProfile')} value={`${user?.firstName} ${user?.lastName}`} />
-              <InfoRow label={t('email')} value={user?.email || '-'} />
+              {!isEditingPhone ? (
+                <>
+                  <InfoRow label={t('email')} value={user?.email || '-'} />
+                  <InfoRow label={t('englishName')} value={`${user?.firstName || '-'} ${user?.lastName || '-'}`} />
+                  <InfoRow label={t('thaiName')} value={`${user?.firstNameTh || '-'} ${user?.lastNameTh || '-'}`} />
+                  <InfoRow label={t('phoneNumber')} value={user?.phone || '-'} />
+                </>
+              ) : (
+                <View style={{ gap: 16 }}>
+                  <Text variant="labelMedium" color={theme.colors.custom.neutral[500]}>{t('email')}</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: '#f0f0f0', color: '#888' }]}
+                    value={user?.email}
+                    editable={false}
+                  />
 
-              {/* Editable Phone Number - moved up */}
-              <View style={styles.infoRowEditable}>
-                <Text variant="labelMedium" color={theme.colors.custom.neutral[500]}>{t('phoneNumber')}</Text>
-                <View style={styles.phoneEditContainer}>
-                  {isEditingPhone ? (
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginBottom: 4 }}>{t('firstName')} *</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={formData.firstName}
+                        onChangeText={(t) => setFormData({ ...formData, firstName: t })}
+                        placeholder={t('firstNamePlaceholder')}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginBottom: 4 }}>{t('lastName')} *</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={formData.lastName}
+                        onChangeText={(t) => setFormData({ ...formData, lastName: t })}
+                        placeholder={t('lastNamePlaceholder')}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginBottom: 4 }}>{t('firstNameThai')}</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={formData.firstNameTh}
+                        onChangeText={(t) => setFormData({ ...formData, firstNameTh: t })}
+                        placeholder={t('firstNameThaiPlaceholder')}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginBottom: 4 }}>{t('lastNameThai')}</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={formData.lastNameTh}
+                        onChangeText={(t) => setFormData({ ...formData, lastNameTh: t })}
+                        placeholder={t('lastNameThaiPlaceholder')}
+                      />
+                    </View>
+                  </View>
+
+                  <View>
+                    <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={{ marginBottom: 4 }}>{t('phoneNumber')}</Text>
                     <TextInput
-                      style={styles.phoneInput}
-                      value={phoneNumber}
-                      onChangeText={handlePhoneChange}
+                      style={styles.input}
+                      value={formData.phone}
+                      onChangeText={(t) => setFormData({ ...formData, phone: t })}
+                      placeholder="08X-XXX-XXXX"
                       keyboardType="phone-pad"
-                      placeholder="กรอกเบอร์โทรศัพท์"
                       maxLength={10}
-                      autoFocus
                     />
-                  ) : (
-                    <Text variant="bodyMedium" style={styles.infoValue}>
-                      {phoneNumber.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}
-                    </Text>
-                  )}
-                  <TouchableOpacity
-                    style={styles.editPhoneBtn}
-                    onPress={async () => {
-                      if (isEditingPhone) {
-                        if (phoneNumber.length !== 10) {
-                          Alert.alert('Error', 'กรุณากรอกเบอร์โทรศัพท์ 10 หลัก');
-                          return;
-                        }
-
-                        try {
-                          if (user?.id) {
-                            const response = await userApi.updateProfile(parseInt(user.id), { phone: phoneNumber });
-                            if (response.success && response.user) {
-                              dispatch(setUser(response.user));
-                              setIsEditingPhone(false);
-                              Alert.alert('Success', 'บันทึกเบอร์โทรศัพท์เรียบร้อยแล้ว');
-                            } else {
-                              Alert.alert('Error', response.message || 'บันทึกข้อมูลไม่สำเร็จ');
-                            }
-                          }
-                        } catch (error) {
-                          Alert.alert('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
-                        }
-                      } else {
-                        setIsEditingPhone(true);
-                      }
-                    }}
-                  >
-                    <Ionicons
-                      name={isEditingPhone ? "checkmark" : "pencil"}
-                      size={18}
-                      color={isEditingPhone ? "#22C55E" : theme.colors.primary}
-                    />
-                  </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
+              )}
 
-              <InfoRow label="รหัสพนักงาน" value="EMP-001" />
-              <InfoRow label="แผนก" value="Software Development" />
-              <InfoRow label="ตำแหน่ง" value={user?.role || 'Employee'} />
-              <InfoRow label="วันที่เริ่มงาน" value="01/06/2024" />
+              <View style={{ height: 1, backgroundColor: '#eee', marginVertical: 16 }} />
+
+              <InfoRow label="รหัสพนักงาน" value={user?.employeeId || '-'} />
+              {/* Note: I am assuming user object has employeeId from backend response, added to auth check if needed */}
+              <InfoRow label="แผนก" value={user?.department || '-'} />
+              <InfoRow label="ตำแหน่ง" value={user?.position || '-'} />
+              <InfoRow label="วันที่เริ่มงาน" value={user?.startDate ? new Date(user.startDate).toLocaleDateString() : '-'} />
             </View>
           </ScrollView>
         </View>
       </Modal >
 
       {/* Security Pass Modal */}
-      < Modal visible={showSecurityPass} animationType="slide" presentationStyle="pageSheet" >
-        <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => {
-              setShowSecurityPass(false);
-              setForgotPasswordMode('none');
-              setOtpCode('');
-              setOtpVerified(false);
-              setCurrentPassword('');
-              setNewPassword('');
-              setConfirmPassword('');
-            }}>
-              <Ionicons name="close" size={28} color={theme.colors.secondary} />
+      <Modal visible={showSecurityPass} animationType="slide" presentationStyle="pageSheet">
+        <View style={styles.modalContainer}>
+          {/* Dark Header */}
+          <View style={[styles.modalHeader, { paddingTop: insets.top + 20 }]}>
+            <TouchableOpacity 
+              onPress={() => {
+                setShowSecurityPass(false);
+                setForgotPasswordMode('none');
+                setOtpCode('');
+                setOtpVerified(false);
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+              }}
+              style={styles.modalCloseButton}
+            >
+              <Ionicons name="chevron-back" size={24} color="white" />
             </TouchableOpacity>
-            <Text variant="titleMedium" style={styles.modalTitle}>
+            <Text variant="labelLarge" style={styles.modalHeaderTitle}>
               {forgotPasswordMode !== 'none' ? t('resetPassword') : t('changePassword')}
             </Text>
-            <View style={{ width: 28 }} />
+            <View style={{ width: 40 }} />
           </View>
 
           <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
@@ -698,29 +800,42 @@ export const ProfileScreen = () => {
       </Modal >
 
       {/* Language Modal */}
-      < Modal visible={showLanguage} animationType="slide" presentationStyle="pageSheet" >
-        <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => setShowLanguage(false)}>
-              <Ionicons name="close" size={28} color={theme.colors.secondary} />
+      <Modal visible={showLanguage} animationType="slide" presentationStyle="pageSheet">
+        <View style={styles.modalContainer}>
+          {/* Dark Header */}
+          <View style={[styles.modalHeader, { paddingTop: insets.top + 20 }]}>
+            <TouchableOpacity onPress={() => setShowLanguage(false)} style={styles.modalCloseButton}>
+              <Ionicons name="chevron-back" size={24} color="white" />
             </TouchableOpacity>
-            <Text variant="titleMedium" style={styles.modalTitle}>{t('selectLanguage')}</Text>
-            <View style={{ width: 28 }} />
+            <Text variant="labelLarge" style={styles.modalHeaderTitle}>{t('selectLanguage')}</Text>
+            <View style={{ width: 40 }} />
           </View>
 
+          {/* Content */}
           <View style={styles.modalContent}>
             <View style={styles.languageCard}>
-              {languages.map((lang) => (
+              {languages.map((lang, index) => (
                 <TouchableOpacity
                   key={lang.code}
                   style={[
                     styles.languageItem,
+                    index < languages.length - 1 && styles.languageItemBorder,
                     locale === lang.code && styles.languageItemActive
                   ]}
-                  onPress={() => changeLanguage(lang.code)}
+                  onPress={() => handleLanguageChange(lang.code)}
+                  activeOpacity={0.7}
                 >
-                  <Text style={styles.languageFlag}>{lang.flag}</Text>
-                  <Text variant="bodyLarge" style={styles.languageName}>{lang.name}</Text>
+                  <View style={styles.languageLeft}>
+                    <Text style={styles.languageFlag}>{lang.flag}</Text>
+                    <View style={styles.languageTextContainer}>
+                      <Text variant="bodyLarge" style={styles.languageCode}>
+                        {lang.code === 'en' ? 'US' : 'TH'}
+                      </Text>
+                      <Text variant="bodyMedium" style={styles.languageName}>
+                        {lang.name}
+                      </Text>
+                    </View>
+                  </View>
                   {locale === lang.code && (
                     <Ionicons name="checkmark-circle" size={24} color={theme.colors.primary} />
                   )}
@@ -729,7 +844,7 @@ export const ProfileScreen = () => {
             </View>
           </View>
         </View>
-      </Modal >
+      </Modal>
 
       {/* Alert */}
       < CustomAlert
@@ -903,15 +1018,28 @@ const styles = StyleSheet.create({
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: 'white',
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.custom.neutral[100],
+    paddingBottom: 20,
+    backgroundColor: theme.colors.secondary,
   },
-  modalTitle: {
-    color: theme.colors.secondary,
+  modalCloseButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalHeaderTitle: {
+    color: 'white',
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
+  },
+  modalActionButton: {
+    width: 60,
+    alignItems: 'flex-end',
+  },
+  modalActionText: {
+    color: 'white',
     fontWeight: '600',
   },
   modalContent: {
@@ -1006,25 +1134,46 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 16,
     overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
   },
   languageItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: 'white',
+  },
+  languageItemBorder: {
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.custom.neutral[100],
   },
   languageItemActive: {
-    backgroundColor: theme.colors.custom.primary.light + '20',
+    backgroundColor: theme.colors.custom.primary.lighter + '40',
+  },
+  languageLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
   },
   languageFlag: {
-    fontSize: 28,
+    fontSize: 32,
     marginRight: 16,
   },
-  languageName: {
+  languageTextContainer: {
     flex: 1,
+  },
+  languageCode: {
     color: theme.colors.secondary,
-    fontWeight: '500',
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  languageName: {
+    color: theme.colors.custom.neutral[600],
+    fontWeight: '400',
   },
 
   // Forgot Password Styles

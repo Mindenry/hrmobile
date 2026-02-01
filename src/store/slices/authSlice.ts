@@ -5,8 +5,12 @@ interface User {
   id: string;
   firstName: string;
   lastName: string;
+  firstNameTh?: string;
+  lastNameTh?: string;
   email: string;
   phone: string;
+  employeeId?: string;
+  startDate?: string;
   position: string;
   department: string;
   avatar?: string;
@@ -46,6 +50,22 @@ export const login = createAsyncThunk(
   }
 );
 
+// Fetch current user data
+export const fetchUser = createAsyncThunk(
+  'auth/fetchUser',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await authApi.getMe();
+      if (response.success && response.user) {
+        return response.user;
+      }
+      return rejectWithValue(response.message || 'Failed to fetch user data');
+    } catch (error) {
+      return rejectWithValue('Network error during fetch user');
+    }
+  }
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -80,6 +100,18 @@ const authSlice = createSlice({
       .addCase(login.rejected, (state, action) => {
         state.isLoading = false;
         state.isAuthenticated = false;
+        state.error = action.payload as string;
+      })
+      .addCase(fetchUser.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchUser.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.user = action.payload;
+        state.error = null;
+      })
+      .addCase(fetchUser.rejected, (state, action) => {
+        state.isLoading = false;
         state.error = action.payload as string;
       });
   },

@@ -5,7 +5,11 @@ import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
 import { useAppSelector } from '../../hooks/redux';
 
-export const HomeHeader = () => {
+interface HomeHeaderProps {
+  insetsTop?: number;
+}
+
+export const HomeHeader = ({ insetsTop = 0 }: HomeHeaderProps) => {
   const currentDate = dayjs().format('D MMMM, YYYY');
   const { user } = useAppSelector(state => state.auth);
   
@@ -16,7 +20,7 @@ export const HomeHeader = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header Background */}
-      <View style={styles.headerBg}>
+      <View style={[styles.headerBg, { paddingTop: insetsTop + 20 }]}>
         {/* Decorative diagonal lines */}
         <View style={styles.diagonalLines}>
           <View style={[styles.line, { transform: [{ rotate: '-15deg' }], left: '10%' }]} />
@@ -35,12 +39,10 @@ export const HomeHeader = () => {
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: -24,
-    marginTop: -60,
     marginBottom: 16,
   },
   headerBg: {
     backgroundColor: theme.colors.secondary,
-    paddingTop: 80,
     paddingBottom: 60,
     paddingHorizontal: 24,
     position: 'relative',

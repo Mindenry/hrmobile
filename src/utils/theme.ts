@@ -59,6 +59,36 @@ const fontConfig = {
     fontSize: 20,
     lineHeight: 28,
   },
+  headlineLarge: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  headlineMedium: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  headlineSmall: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  titleLarge: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  titleMedium: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  titleSmall: {
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
+  },
   bodyLarge: {
     fontFamily: 'Sarabun-Regular',
     fontSize: 16,
@@ -70,9 +100,9 @@ const fontConfig = {
     lineHeight: 20,
   },
   labelLarge: {
-    fontFamily: 'Sarabun-Medium',
-    fontSize: 16,
-    lineHeight: 24,
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 20,
+    lineHeight: 28,
   },
   labelMedium: {
     fontFamily: 'Sarabun-Medium',

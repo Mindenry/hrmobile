@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
@@ -18,17 +18,36 @@ interface LeaveTypeCard {
   color: string;
 }
 
-const leaveTypes: LeaveTypeCard[] = [
-  { id: 'sick', type: 'Sick Leave', count: 25, total: 30, color: '#3B7A73' },
-  { id: 'leave', type: 'Leave', count: 6, color: theme.colors.secondary },
-  { id: 'holiday', type: 'Holiday', count: 12, color: '#6B7280' },
-];
+// Default colors for leave types
+const getLeaveTypeColor = (type: string): string => {
+  const typeLower = type.toLowerCase();
+  if (typeLower.includes('sick')) return '#3B7A73';
+  if (typeLower.includes('holiday')) return '#6B7280';
+  if (typeLower.includes('annual') || typeLower === 'leave') return theme.colors.secondary;
+  return theme.colors.primary;
+};
 
 export const LeaveScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
   const { balances, history, isLoading } = useAppSelector((state) => state.leave);
+
+  // Convert balances to LeaveTypeCard format
+  const leaveTypes: LeaveTypeCard[] = balances.length > 0 
+    ? balances.map((balance) => ({
+        id: balance.id,
+        type: balance.nameTh || balance.name,
+        count: balance.remaining || 0, // Show remaining days, default to 0
+        total: balance.quota || undefined,
+        color: balance.color || getLeaveTypeColor(balance.name),
+      }))
+    : [
+        // Default empty state if no balances
+        { id: 'sick', type: 'Sick Leave', count: 0, color: '#3B7A73' },
+        { id: 'leave', type: 'Leave', count: 0, color: theme.colors.secondary },
+        { id: 'holiday', type: 'Holiday', count: 0, color: '#6B7280' },
+      ];
 
   const fetchData = async () => {
     // @ts-ignore
@@ -38,6 +57,13 @@ export const LeaveScreen = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchData();
+    }, [dispatch])
+  );
 
   const handleLeaveTypePress = (type: string) => {
     // @ts-ignore
@@ -62,7 +88,7 @@ export const LeaveScreen = () => {
   return (
     <View style={styles.container}>
       {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>

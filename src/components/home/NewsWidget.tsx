@@ -1,9 +1,13 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { View, StyleSheet, Image, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Modal } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import { newsApi } from '../../api/news.api';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '../../utils/i18n';
+import dayjs from 'dayjs';
 
 const { width, height } = Dimensions.get('window');
 const CARD_WIDTH = width - 48;
@@ -21,13 +25,24 @@ interface NewsItem {
 }
 
 export const NewsWidget = () => {
+  const { t, locale } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const scrollViewRef = useRef<ScrollView>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
     fetchNews();
   }, []);
+
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchNews();
+    }, [])
+  );
 
   const fetchNews = async () => {
     try {
@@ -59,25 +74,44 @@ export const NewsWidget = () => {
 
   return (
     <View style={styles.container}>
-      <Text variant="labelLarge" style={styles.title}>Office News</Text>
+      <Text variant="labelLarge" style={styles.title}>{t('officeNews')}</Text>
 
       <ScrollView
+        ref={scrollViewRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         decelerationRate="fast"
         snapToInterval={CARD_WIDTH + 16}
+        onMomentumScrollEnd={(event) => {
+          const index = Math.round(event.nativeEvent.contentOffset.x / (CARD_WIDTH + 16));
+          setCurrentIndex(index);
+        }}
       >
         {news.map((item) => (
-          <View key={item.id} style={styles.card}>
+          <TouchableOpacity 
+            key={item.id} 
+            style={styles.card}
+            onPress={() => setSelectedNews(item)}
+            activeOpacity={0.9}
+          >
             <View style={styles.cardContent}>
-              <Text variant="bodySmall" style={styles.category}>{item.type || 'General'}</Text>
-              <Text variant="displaySmall" style={styles.newsTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              <TouchableOpacity style={styles.learnMoreBtn} onPress={() => setSelectedNews(item)}>
-                <Text variant="labelMedium" style={styles.learnMoreText}>Learn More</Text>
+              <View>
+                <View style={styles.categoryBadge}>
+                  <Text variant="labelSmall" style={styles.categoryText}>{item.type || 'General'}</Text>
+                </View>
+                <Text variant="displaySmall" style={styles.newsTitle} numberOfLines={2}>
+                  {locale === 'th' && item.titleTh ? item.titleTh : item.title}
+                </Text>
+              </View>
+              <TouchableOpacity 
+                style={styles.learnMoreBtn} 
+                onPress={() => setSelectedNews(item)}
+                activeOpacity={0.8}
+              >
+                <Text variant="labelMedium" style={styles.learnMoreText}>{t('learnMore')}</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.secondary} style={{ marginLeft: 4 }} />
               </TouchableOpacity>
             </View>
             <Image
@@ -85,54 +119,83 @@ export const NewsWidget = () => {
               style={styles.cardImage}
               resizeMode="cover"
             />
-          </View>
+          </TouchableOpacity>
         ))}
       </ScrollView>
 
       {/* Pagination Dots */}
-      <View style={styles.pagination}>
-        {news.map((_, index) => (
-          <View
-            key={index}
-            style={[styles.dot, index === 0 && styles.activeDot]}
-          />
-        ))}
-      </View>
+      {news.length > 1 && (
+        <View style={styles.pagination}>
+          {news.map((_, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.dot, index === currentIndex && styles.activeDot]}
+              onPress={() => {
+                scrollViewRef.current?.scrollTo({
+                  x: index * (CARD_WIDTH + 16),
+                  animated: true,
+                });
+                setCurrentIndex(index);
+              }}
+            />
+          ))}
+        </View>
+      )}
 
       <Modal
         visible={!!selectedNews}
         animationType="slide"
-        transparent={true}
+        presentationStyle="pageSheet"
         onRequestClose={() => setSelectedNews(null)}
       >
         <View style={styles.modalContainer}>
-            <View style={styles.modalContent}>
-                <TouchableOpacity style={styles.closeButton} onPress={() => setSelectedNews(null)}>
-                    <Ionicons name="close" size={24} color={theme.colors.text} />
-                </TouchableOpacity>
-                
-                {selectedNews && (
-                    <ScrollView showsVerticalScrollIndicator={false}>
-                        <Image 
-                            source={{ uri: selectedNews.image || defaultImage }} 
-                            style={styles.modalImage}
-                            resizeMode="cover"
-                        />
-                         <View style={styles.modalBody}>
-                            <View style={styles.modalBadge}>
-                                <Text variant="labelSmall" style={{ color: 'white' }}>{selectedNews.type || 'General'}</Text>
-                            </View>
-                            <Text variant="headlineMedium" style={styles.modalTitle}>{selectedNews.title}</Text>
-                            <Text variant="bodySmall" style={styles.modalDate}>
-                                {new Date(selectedNews.createdAt).toLocaleDateString()}
-                            </Text>
-                            <Text variant="bodyLarge" style={styles.modalText}>
-                                {selectedNews.content}
-                            </Text>
-                        </View>
-                    </ScrollView>
-                )}
-            </View>
+          {/* Dark Header */}
+          <View style={[styles.modalHeader, { paddingTop: insets.top + 20 }]}>
+            <TouchableOpacity 
+              style={styles.modalCloseButton} 
+              onPress={() => setSelectedNews(null)}
+            >
+              <Ionicons name="chevron-back" size={24} color="white" />
+            </TouchableOpacity>
+            <Text variant="labelLarge" style={styles.modalHeaderTitle}>{t('officeNews')}</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          {selectedNews && (
+            <ScrollView 
+              style={styles.modalScrollView}
+              contentContainerStyle={styles.modalContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Image 
+                source={{ uri: selectedNews.image || defaultImage }} 
+                style={styles.modalImage}
+                resizeMode="cover"
+              />
+              <View style={styles.modalBody}>
+                <View style={styles.modalBadge}>
+                  <Text variant="labelSmall" style={styles.modalBadgeText}>
+                    {selectedNews.type || 'General'}
+                  </Text>
+                </View>
+                <Text variant="headlineMedium" style={styles.modalTitle}>
+                  {locale === 'th' && selectedNews.titleTh ? selectedNews.titleTh : selectedNews.title}
+                </Text>
+                <View style={styles.modalDateContainer}>
+                  <Ionicons name="calendar-outline" size={16} color={theme.colors.custom.neutral[500]} />
+                  <Text variant="bodySmall" style={styles.modalDate}>
+                    {locale === 'th' 
+                      ? dayjs(selectedNews.createdAt).add(543, 'year').format('DD MMMM YYYY')
+                      : dayjs(selectedNews.createdAt).format('MMMM DD, YYYY')}
+                  </Text>
+                </View>
+                <View style={styles.modalDivider} />
+                <Text variant="bodyLarge" style={styles.modalText}>
+                  {selectedNews.content}
+                </Text>
+              </View>
+            </ScrollView>
+          )}
         </View>
       </Modal>
     </View>
@@ -141,7 +204,7 @@ export const NewsWidget = () => {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 100,
+    marginBottom: 20,
   },
   title: {
     color: theme.colors.primary,
@@ -153,21 +216,35 @@ const styles = StyleSheet.create({
   },
   card: {
     width: CARD_WIDTH,
-    height: 140,
+    height: 160,
     marginRight: 16,
     borderRadius: 16,
     overflow: 'hidden',
     flexDirection: 'row',
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.secondary,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
   },
   cardContent: {
     flex: 1,
     padding: 16,
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
-  category: {
-    color: 'rgba(255,255,255,0.8)',
-    marginBottom: 4,
+  categoryBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    marginBottom: 8,
+  },
+  categoryText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 11,
   },
   newsTitle: {
     color: 'white',
@@ -179,15 +256,18 @@ const styles = StyleSheet.create({
   learnMoreBtn: {
     backgroundColor: 'white',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: 8,
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   learnMoreText: {
     color: theme.colors.secondary,
+    fontWeight: '600',
   },
   cardImage: {
-    width: 120,
+    width: 140,
     height: '100%',
   },
   pagination: {
@@ -212,54 +292,80 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    backgroundColor: '#FFF5F0',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    backgroundColor: theme.colors.secondary,
+  },
+  modalCloseButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalHeaderTitle: {
+    color: 'white',
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
+  },
+  modalScrollView: {
+    flex: 1,
   },
   modalContent: {
-    backgroundColor: theme.colors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    height: '90%',
-    paddingTop: 24,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-    zIndex: 1,
-    padding: 8,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    borderRadius: 20,
+    paddingBottom: 40,
   },
   modalImage: {
     width: '100%',
-    height: 250,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    marginTop: -24, // Pull up to covered by radius
+    height: 280,
+    backgroundColor: theme.colors.custom.neutral[200],
   },
   modalBody: {
-    padding: 24,
+    padding: 20,
+    backgroundColor: 'white',
+    marginTop: -20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
   modalBadge: {
     backgroundColor: theme.colors.primary,
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 8,
-    marginBottom: 12,
+    marginBottom: 16,
+  },
+  modalBadgeText: {
+    color: 'white',
+    fontWeight: '600',
   },
   modalTitle: {
     fontWeight: 'bold',
-    marginBottom: 8,
-    color: theme.colors.onSurface,
+    marginBottom: 12,
+    color: theme.colors.secondary,
+    lineHeight: 32,
+  },
+  modalDateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 6,
   },
   modalDate: {
     color: theme.colors.custom.neutral[500],
-    marginBottom: 16,
+  },
+  modalDivider: {
+    height: 1,
+    backgroundColor: theme.colors.custom.neutral[200],
+    marginBottom: 20,
   },
   modalText: {
-    lineHeight: 24,
-    color: theme.colors.onSurface,
+    lineHeight: 26,
+    color: theme.colors.secondary,
+    fontSize: 16,
   },
 });

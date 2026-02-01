@@ -7,18 +7,28 @@ import { theme } from '../../utils/theme';
 import { Button } from '../../components/common/Button';
 import dayjs from 'dayjs';
 
+import { useLanguage } from '../../utils/i18n';
+
 // Define navigation types for this screen locally if not in types yet
 type ResultParams = {
   success: boolean;
   message: string;
   time: string;
+  errorCode?: string;
+  distance?: number;
+  maxRadius?: number;
 };
 
 export const ClockInResultScreen = () => {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<any>();
-  const { success, message, time, imageUri } = route.params || { success: true, message: 'Success', time: dayjs().format('HH:mm') };
+  const { success, message, time, imageUri, errorCode, distance, maxRadius } = route.params || { 
+    success: true, 
+    message: 'Success', 
+    time: dayjs().format('HH:mm') 
+  };
 
   const handleDone = () => {
      // @ts-ignore - Navigate back to Home
@@ -26,7 +36,7 @@ export const ClockInResultScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.container, { paddingTop: insets.top + 20, paddingBottom: insets.bottom }]}>
       <View style={styles.content}>
         <View style={[styles.iconContainer, { backgroundColor: success ? theme.colors.custom.status.success : theme.colors.custom.status.error }]}>
           <Text style={{ fontSize: 40 }}>{success ? '✓' : '✕'}</Text>
@@ -49,6 +59,17 @@ export const ClockInResultScreen = () => {
         <Text variant="bodyMedium" color={theme.colors.secondary} style={styles.message}>
           {message}
         </Text>
+        
+        {errorCode === 'LOCATION_OUT_OF_RANGE' && distance && maxRadius && (
+          <View style={styles.distanceInfo}>
+            <Text variant="bodySmall" color={theme.colors.custom.status.error} style={styles.distanceText}>
+              {t('currentDistance')}: {distance}m
+            </Text>
+            <Text variant="bodySmall" color={theme.colors.custom.neutral[600]} style={styles.distanceText}>
+              {t('maxAllowedDistance')}: {maxRadius}m
+            </Text>
+          </View>
+        )}
       </View>
 
       <Button mode="contained" onPress={handleDone} style={styles.button}>
@@ -90,5 +111,15 @@ const styles = StyleSheet.create({
   },
   button: {
     marginBottom: 16,
+  },
+  distanceInfo: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: theme.colors.custom.neutral[50],
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  distanceText: {
+    marginVertical: 4,
   },
 });

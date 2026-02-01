@@ -7,6 +7,7 @@ export interface NotificationItem {
   date: string;
   read: boolean;
   type?: string;
+  relatedId?: string;
 }
 
 export const notificationApi = {
@@ -20,6 +21,7 @@ export const notificationApi = {
         date: n.createdAt,
         read: n.read,
         type: n.type,
+        relatedId: n.relatedId,
       }));
     } catch (error) {
       return [];
