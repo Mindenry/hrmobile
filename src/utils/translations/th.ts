@@ -28,6 +28,7 @@ export default {
 
     // Navigation
     home: "หน้าแรก",
+    notification: "การแจ้งเตือน",
     attendance: "ลงเวลา",
     leave: "ลางาน",
     ot: "โอที",
@@ -229,4 +230,25 @@ export default {
     clockOutFailed: "ลงเวลาออกไม่สำเร็จ",
     clockInFailed: "ลงเวลาเข้าไม่สำเร็จ",
     pleaseTryAgain: "กรุณาลองใหม่อีกครั้ง",
+    cameraPermissionRequired: "ต้องการสิทธิ์การเข้าถึงกล้องเพื่อถ่ายรูปโปรไฟล์",
+    galleryPermissionRequired: "ต้องการสิทธิ์การเข้าถึงอัลบั้มรูป",
+    selectImageSource: "เลือกรูปภาพโปรไฟล์",
+    takePhoto: "ถ่ายรูป",
+    chooseFromGallery: "เลือกจากอัลบั้ม",
+    uploadSuccess: "อัปโหลดรูปโปรไฟล์สำเร็จ",
+    uploadFailed: "อัปโหลดรูปโปรไฟล์ไม่สำเร็จ",
+
+    // Approval
+    myRequests: "คำขอของฉัน",
+    requestDetails: "รายละเอียดคำขอ",
+    submittedDate: "วันที่ส่ง",
+    close: "ปิด",
+
+    // Notifications
+    noNotifications: "ไม่มีการแจ้งเตือน",
+
+    // Clock In Card
+    gettingLocation: "กำลังระบุตำแหน่ง...",
+    clockOutConfirmTitle: "ลงเวลาออก",
+    clockOutConfirmMsg: "คุณแน่ใจหรือไม่ที่จะลงเวลาออก?",
 };

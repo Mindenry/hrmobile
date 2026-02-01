@@ -171,7 +171,7 @@ export const AttendanceScreen = () => {
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{record.leaveReason}</Text>
             </View>
             <View style={styles.leaveStatusBadge}>
-              <Text variant="labelSmall" color="white">Approved</Text>
+              <Text variant="labelSmall" color="white">{t('approved')}</Text>
             </View>
           </View>
         </View>

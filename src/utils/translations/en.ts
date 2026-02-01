@@ -229,4 +229,25 @@ export default {
     clockOutFailed: "Clock out failed.",
     clockInFailed: "Clock in failed.",
     pleaseTryAgain: "Please try again.",
+    cameraPermissionRequired: "Camera permission required for profile picture",
+    galleryPermissionRequired: "Gallery permission required",
+    selectImageSource: "Select Profile Picture",
+    takePhoto: "Take Photo",
+    chooseFromGallery: "Choose from Gallery",
+    uploadSuccess: "Profile picture uploaded successfully",
+    uploadFailed: "Failed to upload profile picture",
+
+    // Approval
+    myRequests: "My Requests",
+    requestDetails: "Request Details",
+    submittedDate: "Submitted Date",
+    close: "Close",
+
+    // Notifications
+    noNotifications: "No notifications",
+
+    // Clock In Card
+    gettingLocation: "Getting location...",
+    clockOutConfirmTitle: "Clock Out",
+    clockOutConfirmMsg: "Are you sure you want to clock out?",
 };

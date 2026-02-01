@@ -10,15 +10,21 @@ import { useAppSelector } from '../../hooks/redux';
 import { useLocation } from '../../hooks/useLocation';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useLanguage } from '../../utils/i18n';
+
+// ... imports
+
 export const ClockInCard = () => {
-  const currentTime = dayjs().format('HH:mm');
-  const currentDate = dayjs().format('D MMMM, YYYY');
+  const { t, locale } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
+
+  // Format date based on locale
+  const currentDate = dayjs().locale(locale).format(locale === 'th' ? 'D MMMM BBBB' : 'D MMMM, YYYY');
   
   const { isClockedIn, clockInTime, clockOutTime, location: savedLocation } = useAppSelector((state) => state.attendance);
   const { location: currentLocation, address, loadingAddress } = useLocation();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [displayTime, setDisplayTime] = useState(currentTime);
+  const [displayTime, setDisplayTime] = useState(dayjs().format('HH:mm'));
 
   // Update time every second
   useEffect(() => {
@@ -42,9 +48,9 @@ export const ClockInCard = () => {
     // @ts-ignore
     navigation.navigate('FaceScan', { mode: 'CLOCK_OUT' });
   };
-
+  
   // Use saved location from attendance or current GPS location
-  const displayAddress = savedLocation?.address || address || (loadingAddress ? 'Getting location...' : 'Location unavailable');
+  const displayAddress = savedLocation?.address || address || (loadingAddress ? t('gettingLocation') : t('locationUnavailable'));
 
   return (
     <View style={styles.wrapper}>
@@ -58,10 +64,10 @@ export const ClockInCard = () => {
           <View style={styles.timesRow}>
             <View style={styles.timeColumn}>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                Clock In
+                {t('clockIn')}
               </Text>
               <Text variant="displaySmall" style={styles.timeValue}>
-                {clockInTime ? `${clockInTime} AM` : '--.-- AM'}
+                {clockInTime ? `${clockInTime}` : '--:--'}
               </Text>
             </View>
             
@@ -69,10 +75,10 @@ export const ClockInCard = () => {
             
             <View style={styles.timeColumn}>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                Clock Out
+                {t('clockOut')}
               </Text>
               <Text variant="displaySmall" style={styles.timeValue}>
-                {clockOutTime ? `${clockOutTime} PM` : '--.-- PM'}
+                {clockOutTime ? `${clockOutTime}` : '--:--'}
               </Text>
             </View>
           </View>
@@ -95,7 +101,7 @@ export const ClockInCard = () => {
             {displayTime}
           </Text>
           <Text variant="labelLarge" style={styles.clockLabel}>
-            {isClockedIn ? 'Clock-Out' : 'Clock-In'}
+            {isClockedIn ? t('clockOut') : t('clockIn')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -113,10 +119,10 @@ export const ClockInCard = () => {
               <Ionicons name="time-outline" size={40} color={theme.colors.primary} />
             </View>
             <Text variant="displaySmall" style={styles.modalTitle}>
-              Clock Out
+              {t('clockOutConfirmTitle')}
             </Text>
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[600]} style={styles.modalMessage}>
-              Are you sure you want to clock out?
+              {t('clockOutConfirmMsg')}
             </Text>
             
             <View style={styles.modalButtons}>
@@ -124,13 +130,13 @@ export const ClockInCard = () => {
                 style={styles.cancelButton}
                 onPress={() => setShowConfirmModal(false)}
               >
-                <Text variant="labelLarge" color={theme.colors.secondary}>Cancel</Text>
+                <Text variant="labelLarge" color={theme.colors.secondary}>{t('cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.confirmButton}
                 onPress={handleConfirmClockOut}
               >
-                <Text variant="labelLarge" color="white">Confirm</Text>
+                <Text variant="labelLarge" color="white">{t('confirm')}</Text>
               </TouchableOpacity>
             </View>
           </View>

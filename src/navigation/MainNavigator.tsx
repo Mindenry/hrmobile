@@ -21,7 +21,13 @@ import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+import { useLanguage } from '../utils/i18n';
+
+// ... imports
+
 export const MainNavigator = () => {
+  const { t } = useLanguage();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -47,7 +53,7 @@ export const MainNavigator = () => {
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'Clock-In',
+          tabBarLabel: t('clockIn'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="location-outline" size={24} color={color} />
           ),
@@ -57,7 +63,7 @@ export const MainNavigator = () => {
         name="Notification"
         component={NotificationScreen}
         options={{
-          tabBarLabel: 'Notification',
+          tabBarLabel: t('notification'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="notifications-outline" size={24} color={color} />
           ),
@@ -67,7 +73,7 @@ export const MainNavigator = () => {
         name="Approval"
         component={ApprovalScreen}
         options={{
-          tabBarLabel: 'Approval',
+          tabBarLabel: t('approval'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="checkbox-outline" size={24} color={color} />
           ),
@@ -77,14 +83,15 @@ export const MainNavigator = () => {
         name="Profile"
         component={ProfileScreen}
         options={{
-          tabBarLabel: 'Profile',
+          tabBarLabel: t('profile'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={24} color={color} />
           ),
         }}
       />
-
+      
       {/* Hidden Screens */}
+      {/* ... keep hidden screens as is ... */}
       <Tab.Screen
         name="LocationCheck"
         component={LocationCheckScreen}

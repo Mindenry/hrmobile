@@ -10,6 +10,7 @@ interface User {
   position: string;
   department: string;
   avatar?: string;
+  profileImage?: string;
   role?: string;
 }
 

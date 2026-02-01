@@ -5,17 +5,24 @@ import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 
-type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline';
 
-const menuItems: { id: string; label: string; icon: IconName; route: string }[] = [
-  { id: 'leave', label: 'Leave', icon: 'document-text-outline', route: 'Leave' },
-  { id: 'ot', label: 'OT', icon: 'time-outline', route: 'OT' },
-  { id: 'attendance', label: 'Attendance', icon: 'bar-chart-outline', route: 'Attendance' },
-  { id: 'payroll', label: 'My Payroll', icon: 'wallet-outline', route: 'Payroll' },
-];
+
+import { useLanguage } from '../../utils/i18n';
+
+// ... imports
+
+type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline';
 
 export const ServiceMenu = () => {
   const navigation = useNavigation<any>();
+  const { t } = useLanguage();
+
+  const menuItems: { id: string; label: string; icon: IconName; route: string }[] = [
+    { id: 'leave', label: t('leave'), icon: 'document-text-outline', route: 'Leave' },
+    { id: 'ot', label: t('ot'), icon: 'time-outline', route: 'OT' },
+    { id: 'attendance', label: t('attendance'), icon: 'bar-chart-outline', route: 'Attendance' },
+    { id: 'payroll', label: t('payrollTitle'), icon: 'wallet-outline', route: 'Payroll' },
+  ];
 
   const handlePress = (route: string) => {
     // All routes that exist in navigation

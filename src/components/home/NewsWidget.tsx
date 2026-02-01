@@ -1,10 +1,11 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, Image, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Image, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Modal } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import { newsApi } from '../../api/news.api';
+import { Ionicons } from '@expo/vector-icons';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 const CARD_WIDTH = width - 48;
 
 interface NewsItem {
@@ -22,6 +23,7 @@ interface NewsItem {
 export const NewsWidget = () => {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
 
   useEffect(() => {
     fetchNews();
@@ -74,7 +76,7 @@ export const NewsWidget = () => {
               <Text variant="displaySmall" style={styles.newsTitle} numberOfLines={2}>
                 {item.title}
               </Text>
-              <TouchableOpacity style={styles.learnMoreBtn}>
+              <TouchableOpacity style={styles.learnMoreBtn} onPress={() => setSelectedNews(item)}>
                 <Text variant="labelMedium" style={styles.learnMoreText}>Learn More</Text>
               </TouchableOpacity>
             </View>
@@ -96,6 +98,43 @@ export const NewsWidget = () => {
           />
         ))}
       </View>
+
+      <Modal
+        visible={!!selectedNews}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setSelectedNews(null)}
+      >
+        <View style={styles.modalContainer}>
+            <View style={styles.modalContent}>
+                <TouchableOpacity style={styles.closeButton} onPress={() => setSelectedNews(null)}>
+                    <Ionicons name="close" size={24} color={theme.colors.text} />
+                </TouchableOpacity>
+                
+                {selectedNews && (
+                    <ScrollView showsVerticalScrollIndicator={false}>
+                        <Image 
+                            source={{ uri: selectedNews.image || defaultImage }} 
+                            style={styles.modalImage}
+                            resizeMode="cover"
+                        />
+                         <View style={styles.modalBody}>
+                            <View style={styles.modalBadge}>
+                                <Text variant="labelSmall" style={{ color: 'white' }}>{selectedNews.type || 'General'}</Text>
+                            </View>
+                            <Text variant="headlineMedium" style={styles.modalTitle}>{selectedNews.title}</Text>
+                            <Text variant="bodySmall" style={styles.modalDate}>
+                                {new Date(selectedNews.createdAt).toLocaleDateString()}
+                            </Text>
+                            <Text variant="bodyLarge" style={styles.modalText}>
+                                {selectedNews.content}
+                            </Text>
+                        </View>
+                    </ScrollView>
+                )}
+            </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -170,5 +209,57 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     height: 200,
-  }
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: theme.colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: '90%',
+    paddingTop: 24,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    zIndex: 1,
+    padding: 8,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderRadius: 20,
+  },
+  modalImage: {
+    width: '100%',
+    height: 250,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    marginTop: -24, // Pull up to covered by radius
+  },
+  modalBody: {
+    padding: 24,
+  },
+  modalBadge: {
+    backgroundColor: theme.colors.primary,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontWeight: 'bold',
+    marginBottom: 8,
+    color: theme.colors.onSurface,
+  },
+  modalDate: {
+    color: theme.colors.custom.neutral[500],
+    marginBottom: 16,
+  },
+  modalText: {
+    lineHeight: 24,
+    color: theme.colors.onSurface,
+  },
 });

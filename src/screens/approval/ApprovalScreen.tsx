@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../../utils/i18n';
 import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -24,32 +25,34 @@ interface RequestItem {
   submittedAt: string;
 }
 
-const statusFilters = ['ทั้งหมด', 'รออนุมัติ', 'อนุมัติแล้ว', 'ไม่อนุมัติ'];
-const typeFilters = ['ทั้งหมด', 'ลางาน', 'ทำ OT', 'เวลาทำงาน'];
+// Move filters inside component or use keys
+const filterStatusOptions = [
+  { key: 'allStatus', value: 'All' },
+  { key: 'pendingApproval', value: 'Pending' },
+  { key: 'approved', value: 'Approved' },
+  { key: 'rejected', value: 'Rejected' },
+];
 
-const statusMap: Record<string, string> = {
-  'ทั้งหมด': 'All',
-  'รออนุมัติ': 'Pending',
-  'อนุมัติแล้ว': 'Approved',
-  'ไม่อนุมัติ': 'Rejected',
-};
-
-const typeMap: Record<string, string> = {
-  'ทั้งหมด': 'All',
-  'ลางาน': 'Leave',
-  'ทำ OT': 'OT',
-  'เวลาทำงาน': 'Makeup',
-};
+const filterTypeOptions = [
+  { key: 'allType', value: 'All' },
+  { key: 'leave', value: 'Leave' },
+  { key: 'ot', value: 'OT' },
+  { key: 'workHours', value: 'Makeup' },
+];
 
 export const ApprovalScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const { t, locale } = useLanguage();
 
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ทั้งหมด');
-  const [typeFilter, setTypeFilter] = useState('ทั้งหมด');
+  
+  // Store the actual value (All, Pending, etc.) instead of the display label
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('All');
+  
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [selectedItem, setSelectedItem] = useState<RequestItem | null>(null);
@@ -105,22 +108,23 @@ export const ApprovalScreen = () => {
   }, []);
 
   const filteredRequests = requests.filter((item) => {
-    const matchesSearch = item.typeTh.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.reason?.toLowerCase().includes(searchQuery.toLowerCase());
+    // Search both Thai type and generic reason
+    const matchesSearch = (item.typeTh || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.reason || '').toLowerCase().includes(searchQuery.toLowerCase());
 
-    const statusValue = statusMap[statusFilter];
-    const matchesStatus = statusValue === 'All' || item.status === statusValue;
-
-    const typeValue = typeMap[typeFilter];
-    const matchesType = typeValue === 'All' || item.type === typeValue;
+    const matchesStatus = statusFilter === 'All' || item.status === statusFilter;
+    const matchesType = typeFilter === 'All' || item.type === typeFilter;
 
     return matchesSearch && matchesStatus && matchesType;
   });
 
   const formatThaiDate = (dateStr: string) => {
     const date = dayjs(dateStr);
-    const beYear = date.year() + 543;
-    return `${date.format('DD/MM/')}${beYear}`;
+    if (locale === 'th') {
+        const beYear = date.year() + 543;
+        return `${date.format('DD/MM/')}${beYear}`;
+    }
+    return date.format('DD/MM/YYYY');
   };
 
   const getStatusColor = (status: ApprovalStatus) => {
@@ -143,9 +147,9 @@ export const ApprovalScreen = () => {
 
   const getStatusText = (status: ApprovalStatus) => {
     switch (status) {
-      case 'Approved': return 'อนุมัติแล้ว';
-      case 'Pending': return 'รออนุมัติ';
-      case 'Rejected': return 'ไม่อนุมัติ';
+      case 'Approved': return t('approved');
+      case 'Pending': return t('pendingApproval');
+      case 'Rejected': return t('rejected');
       default: return status;
     }
   };
@@ -173,7 +177,8 @@ export const ApprovalScreen = () => {
         </View>
         <View style={styles.cardContent}>
           <Text variant="labelLarge" style={styles.cardTitle}>
-            {item.typeTh}
+            {/* Show localized type if possible, or fallback to Thai/English from backend */}
+            {item.type === 'Leave' ? t('leave') : item.type === 'OT' ? t('ot') : item.typeTh} 
           </Text>
           <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
             {formatThaiDate(item.startDate)}
@@ -196,7 +201,7 @@ export const ApprovalScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <Text variant="headlineSmall" style={styles.headerTitle}>คำขอของฉัน</Text>
+        <Text variant="headlineSmall" style={styles.headerTitle}>{t('myRequests')}</Text>
       </View>
 
       {/* Search & Filters */}
@@ -205,7 +210,7 @@ export const ApprovalScreen = () => {
           <Ionicons name="search-outline" size={20} color={theme.colors.custom.neutral[500]} />
           <TextInput
             style={styles.searchInput}
-            placeholder="ค้นหา..."
+            placeholder={t('search')}
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -213,13 +218,13 @@ export const ApprovalScreen = () => {
         </View>
 
         <View style={styles.filterRow}>
-          {/* Status Filter */}
+            {/* Status Filter */}
           <TouchableOpacity
             style={styles.filterButton}
             onPress={() => setShowStatusDropdown(!showStatusDropdown)}
           >
             <Text variant="bodySmall" color={theme.colors.secondary}>
-              {statusFilter}
+              {filterStatusOptions.find(o => o.value === statusFilter)?.key ? t(filterStatusOptions.find(o => o.value === statusFilter)!.key) : statusFilter}
             </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
@@ -230,25 +235,25 @@ export const ApprovalScreen = () => {
             onPress={() => setShowTypeDropdown(!showTypeDropdown)}
           >
             <Text variant="bodySmall" color={theme.colors.secondary}>
-              {typeFilter}
+              {filterTypeOptions.find(o => o.value === typeFilter)?.key ? t(filterTypeOptions.find(o => o.value === typeFilter)!.key) : typeFilter}
             </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
         </View>
 
-        {/* Status Dropdown */}
+         {/* Status Dropdown */}
         {showStatusDropdown && (
           <View style={styles.dropdown}>
-            {statusFilters.map((status) => (
+            {filterStatusOptions.map((option) => (
               <TouchableOpacity
-                key={status}
+                key={option.value}
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setStatusFilter(status);
+                  setStatusFilter(option.value);
                   setShowStatusDropdown(false);
                 }}
               >
-                <Text variant="bodyMedium">{status}</Text>
+                <Text variant="bodyMedium">{t(option.key)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -257,16 +262,16 @@ export const ApprovalScreen = () => {
         {/* Type Dropdown */}
         {showTypeDropdown && (
           <View style={[styles.dropdown, { left: '50%' }]}>
-            {typeFilters.map((type) => (
+            {filterTypeOptions.map((option) => (
               <TouchableOpacity
-                key={type}
+                key={option.value}
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setTypeFilter(type);
+                  setTypeFilter(option.value);
                   setShowTypeDropdown(false);
                 }}
               >
-                <Text variant="bodyMedium">{type}</Text>
+                <Text variant="bodyMedium">{t(option.key)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -286,7 +291,7 @@ export const ApprovalScreen = () => {
           <View style={styles.emptyState}>
             <Ionicons name="document-text-outline" size={48} color={theme.colors.custom.neutral[500]} />
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
-              ไม่มีคำขอ
+              {t('noRequests')}
             </Text>
           </View>
         }
@@ -302,7 +307,7 @@ export const ApprovalScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text variant="labelLarge" style={styles.modalTitle}>รายละเอียดคำขอ</Text>
+              <Text variant="labelLarge" style={styles.modalTitle}>{t('requestDetails')}</Text>
               <TouchableOpacity onPress={() => setShowDetailModal(false)}>
                 <Ionicons name="close" size={24} color={theme.colors.secondary} />
               </TouchableOpacity>
@@ -311,18 +316,20 @@ export const ApprovalScreen = () => {
             {selectedItem && (
               <View style={styles.modalBody}>
                 <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>ประเภท</Text>
-                  <Text variant="bodyMedium" style={styles.detailValue}>{selectedItem.typeTh}</Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('leaveTypeLabel') || t('otType')}</Text>
+                  <Text variant="bodyMedium" style={styles.detailValue}>
+                    {selectedItem.type === 'Leave' ? t('leave') : selectedItem.type === 'OT' ? t('ot') : selectedItem.typeTh}
+                  </Text>
                 </View>
                 <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>วันที่</Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('startDateLabel')}</Text>
                   <Text variant="bodyMedium" style={styles.detailValue}>
                     {formatThaiDate(selectedItem.startDate)}
                     {selectedItem.endDate !== selectedItem.startDate && ` - ${formatThaiDate(selectedItem.endDate)}`}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>สถานะ</Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('approval')}</Text>
                   <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(selectedItem.status) }]}>
                     <Text variant="labelSmall" style={{ color: getStatusColor(selectedItem.status), fontWeight: '600' }}>
                       {getStatusText(selectedItem.status)}
@@ -330,13 +337,13 @@ export const ApprovalScreen = () => {
                   </View>
                 </View>
                 <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>เหตุผล</Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('reason')}</Text>
                   <Text variant="bodyMedium" style={{ ...styles.detailValue, flex: 1 }}>
                     {selectedItem.reason}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>วันที่ส่ง</Text>
+                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('submittedDate')}</Text>
                   <Text variant="bodyMedium" style={styles.detailValue}>
                     {formatThaiDate(selectedItem.submittedAt)}
                   </Text>
@@ -348,7 +355,7 @@ export const ApprovalScreen = () => {
               style={styles.closeModalButton}
               onPress={() => setShowDetailModal(false)}
             >
-              <Text variant="labelLarge" color="white">ปิด</Text>
+              <Text variant="labelLarge" color="white">{t('close')}</Text>
             </TouchableOpacity>
           </View>
         </View>

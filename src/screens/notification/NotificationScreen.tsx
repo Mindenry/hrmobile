@@ -120,7 +120,7 @@ export const NotificationScreen = () => {
             <View style={styles.empty}>
               <Ionicons name="notifications-off-outline" size={48} color={theme.colors.custom.neutral[500]} />
               <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
-                No notifications
+                {t('noNotifications')}
               </Text>
             </View>
           }

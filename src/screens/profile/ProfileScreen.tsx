@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
@@ -9,18 +9,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustomAlert } from '../../components/common/CustomAlert';
 import { userApi } from '../../api/user.api';
 import { useLanguage } from '../../utils/i18n';
+import * as ImagePicker from 'expo-image-picker';
+import { API_URL } from '../../config';
 
-type MenuItemType = {
+
+interface MenuItemType {
   icon: string;
   label: string;
-  labelTH: string;
+  labelTH?: string;
   value?: string;
   onPress: () => void;
-};
+}
 
 const languages = [
-  { code: 'th', name: 'ไทย', flag: '🇹🇭' },
   { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'th', name: 'ไทย', flag: '🇹🇭' },
 ];
 
 export const ProfileScreen = () => {
@@ -35,8 +38,9 @@ export const ProfileScreen = () => {
   const [showLanguage, setShowLanguage] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [alertConfig, setAlertConfig] = useState({ type: 'success' as 'success' | 'error', message: '' });
+  const [uploading, setUploading] = useState(false);
 
-  // Security password states
+  // ... (keep existing password states)
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -44,18 +48,72 @@ export const ProfileScreen = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // OTP forgot password states
+  // ... (keep existing OTP states)
   const [forgotPasswordMode, setForgotPasswordMode] = useState<'none' | 'email' | 'sms'>('none');
   const [otpCode, setOtpCode] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(0);
 
-  // Personal Info editable state
+  // ... (keep existing phone states)
   const [phoneNumber, setPhoneNumber] = useState('0812345678');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
 
   const handleLogout = () => {
     dispatch(logout());
+  };
+
+  const handleImagePick = async () => {
+    try {
+      // Request permission
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', t('galleryPermissionRequired'));
+        return;
+      }
+
+      // Pick image
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.5,
+      });
+
+      if (!result.canceled && result.assets[0].uri) {
+        setUploading(true);
+        const imageUri = result.assets[0].uri;
+
+        // Upload
+        const uploadRes = await userApi.uploadAvatar(imageUri);
+        
+        if (uploadRes.success && uploadRes.url) {
+            // Update profile with new image URL
+            if (user?.id) {
+                // Ensure URL is relative if it comes back absolute, or handle as is. 
+                // Our upload usually returns '/uploads/...'
+                const updateRes = await userApi.updateProfile(parseInt(user.id), { profileImage: uploadRes.url });
+                
+                if (updateRes.success && updateRes.user) {
+                    dispatch(setUser(updateRes.user));
+                    setAlertConfig({ type: 'success', message: t('uploadSuccess') });
+                    setShowAlert(true);
+                } else {
+                     setAlertConfig({ type: 'error', message: t('uploadFailed') });
+                     setShowAlert(true);
+                }
+            }
+        } else {
+            setAlertConfig({ type: 'error', message: t('uploadFailed') });
+            setShowAlert(true);
+        }
+      }
+    } catch (error) {
+      console.error('Pick image error', error);
+      setAlertConfig({ type: 'error', message: t('error') });
+      setShowAlert(true);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleChangePassword = () => {
@@ -141,7 +199,7 @@ export const ProfileScreen = () => {
   };
 
   const handleLanguageChange = (langCode: string) => {
-    setSelectedLanguage(langCode);
+    changeLanguage(langCode);
     setAlertConfig({ type: 'success', message: langCode === 'th' ? 'เปลี่ยนภาษาเป็นภาษาไทยแล้ว' : 'Language changed to English' });
     setShowAlert(true);
     setShowLanguage(false);
@@ -176,12 +234,23 @@ export const ProfileScreen = () => {
         <View style={styles.headerContent}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
-              <Text variant="displaySmall" style={styles.avatarText}>
-                {user?.firstName?.charAt(0) || 'U'}
-              </Text>
+              {user?.profileImage ? (
+                <Image 
+                    source={{ uri: user.profileImage.startsWith('http') ? user.profileImage : `${API_URL.replace('/api', '')}${user.profileImage}` }} 
+                    style={{ width: 100, height: 100, borderRadius: 50 }}
+                />
+              ) : (
+                <Text variant="displaySmall" style={styles.avatarText}>
+                    {user?.firstName?.charAt(0) || 'U'}
+                </Text>
+              )}
             </View>
-            <TouchableOpacity style={styles.editAvatarBtn}>
-              <Ionicons name="camera" size={14} color="white" />
+            <TouchableOpacity style={styles.editAvatarBtn} onPress={handleImagePick} disabled={uploading}>
+              {uploading ? (
+                 <ActivityIndicator size="small" color="white" />
+              ) : (
+                 <Ionicons name="camera" size={14} color="white" />
+              )}
             </TouchableOpacity>
           </View>
           <Text variant="titleLarge" style={styles.userName}>
@@ -646,7 +715,7 @@ export const ProfileScreen = () => {
                   key={lang.code}
                   style={[
                     styles.languageItem,
-                    selectedLanguage === lang.code && styles.languageItemActive
+                    locale === lang.code && styles.languageItemActive
                   ]}
                   onPress={() => changeLanguage(lang.code)}
                 >
