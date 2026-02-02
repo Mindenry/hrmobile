@@ -8,6 +8,22 @@ import { newsApi } from '../../api/news.api';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../utils/i18n';
 import dayjs from 'dayjs';
+import { API_URL } from '../../config';
+
+const BASE_URL = API_URL.replace('/api', '');
+
+const getImageUrl = (imagePath?: string) => {
+  if (!imagePath) return null;
+  
+  // FIX: Backend saves absolute URL with localhost, which doesn't work on mobile
+  // Replace localhost with our configured API IP
+  if (imagePath.includes('localhost')) {
+    return imagePath.replace('http://localhost:5001', BASE_URL);
+  }
+  
+  if (imagePath.startsWith('http')) return imagePath;
+  return `${BASE_URL}${imagePath}`;
+};
 
 const { width, height } = Dimensions.get('window');
 const CARD_WIDTH = width - 48;
@@ -115,7 +131,7 @@ export const NewsWidget = () => {
               </TouchableOpacity>
             </View>
             <Image
-              source={{ uri: item.image || defaultImage }}
+              source={{ uri: getImageUrl(item.image) || defaultImage }}
               style={styles.cardImage}
               resizeMode="cover"
             />
@@ -168,7 +184,7 @@ export const NewsWidget = () => {
               showsVerticalScrollIndicator={false}
             >
               <Image 
-                source={{ uri: selectedNews.image || defaultImage }} 
+                source={{ uri: getImageUrl(selectedNews.image) || defaultImage }} 
                 style={styles.modalImage}
                 resizeMode="cover"
               />

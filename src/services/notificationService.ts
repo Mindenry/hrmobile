@@ -35,17 +35,36 @@ export const notificationService = {
       return false;
     }
 
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#FF231F7C',
-      });
-    }
+    try {
+      // Check current permissions
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
 
-    const { status } = await Notifications.requestPermissionsAsync();
-    return status === 'granted';
+      // If not granted, request
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+
+      // Configure Android channel
+      if (Platform.OS === 'android' && finalStatus === 'granted') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'การแจ้งเตือน',
+          description: 'การแจ้งเตือนจากระบบ HR',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#FF6B35',
+          sound: 'default',
+          enableVibrate: true,
+          showBadge: true,
+        });
+      }
+
+      return finalStatus === 'granted';
+    } catch (error) {
+      console.error('Error requesting notification permissions:', error);
+      return false;
+    }
   },
 
   // Schedule a local notification
@@ -56,15 +75,29 @@ export const notificationService = {
       return;
     }
 
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        data: data || {},
-        sound: true,
-      },
-      trigger: null, // Show immediately
-    });
+    // Check permissions first
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') {
+      console.warn('Notification permissions not granted');
+      return;
+    }
+
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title,
+          body,
+          data: data || {},
+          sound: true,
+          priority: Notifications.AndroidNotificationPriority.HIGH,
+          vibrate: [0, 250, 250, 250],
+        },
+        trigger: null, // Show immediately
+      });
+      console.log('Notification scheduled:', title);
+    } catch (error) {
+      console.error('Error scheduling notification:', error);
+    }
   },
 
   // Check for new notifications and show local notifications

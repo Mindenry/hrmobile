@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export interface OTRequest {
     id: string;
@@ -29,7 +30,8 @@ export const otApi = {
                 status: ot.status.charAt(0) + ot.status.slice(1).toLowerCase(),
                 submittedAt: ot.createdAt
             }));
-        } catch (error) {
+        } catch (error: any) {
+            handleApiError(error, 'ไม่สามารถดึงประวัติการทำงานล่วงเวลาได้');
             return [];
         }
     },
@@ -62,7 +64,8 @@ export const otApi = {
                 },
             };
         } catch (error: any) {
-            return { success: false, message: error.response?.data?.message || 'Failed' };
+            const errorResult = handleApiError(error, 'ไม่สามารถส่งคำขอทำงานล่วงเวลาได้');
+            return { success: false, message: errorResult.message };
         }
     },
 };

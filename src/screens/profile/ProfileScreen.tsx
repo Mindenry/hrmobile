@@ -131,21 +131,48 @@ export const ProfileScreen = () => {
         if (uploadRes.success && uploadRes.url) {
           // Update profile with new image URL
           if (user?.id) {
-            // Ensure URL is relative if it comes back absolute, or handle as is. 
-            // Our upload usually returns '/uploads/...'
-            const updateRes = await userApi.updateProfile(parseInt(user.id), { profileImage: uploadRes.url });
+            // Normalize URL - ensure it's a relative path for storage
+            let imageUrl = uploadRes.url;
+            
+            // If URL is absolute, extract relative path
+            if (imageUrl.startsWith('http')) {
+              // Remove localhost or any host, keep only the path
+              try {
+                const urlObj = new URL(imageUrl);
+                imageUrl = urlObj.pathname;
+              } catch (e) {
+                // If URL parsing fails, try to extract path manually
+                const match = imageUrl.match(/\/uploads\/.*/);
+                if (match) {
+                  imageUrl = match[0];
+                } else {
+                  // Fallback: remove everything before /uploads
+                  imageUrl = imageUrl.replace(/^https?:\/\/[^\/]+/, '');
+                }
+              }
+            }
+            
+            // Ensure it starts with /
+            if (!imageUrl.startsWith('/')) {
+              imageUrl = '/' + imageUrl;
+            }
+            
+            console.log('Normalized image URL for storage:', imageUrl);
+            
+            const updateRes = await userApi.updateProfile(parseInt(user.id), { profileImage: imageUrl });
 
             if (updateRes.success && updateRes.user) {
-              dispatch(setUser(updateRes.user));
-              setAlertConfig({ type: 'success', message: t('uploadSuccess') });
+              // Refresh user data to get updated profile image
+              dispatch(fetchUser());
+              setAlertConfig({ type: 'success', message: t('uploadSuccess') || 'อัปโหลดรูปภาพสำเร็จ' });
               setShowAlert(true);
             } else {
-              setAlertConfig({ type: 'error', message: t('uploadFailed') });
+              setAlertConfig({ type: 'error', message: updateRes.message || t('uploadFailed') || 'อัปโหลดรูปภาพไม่สำเร็จ' });
               setShowAlert(true);
             }
           }
         } else {
-          setAlertConfig({ type: 'error', message: t('uploadFailed') });
+          setAlertConfig({ type: 'error', message: uploadRes.message || t('uploadFailed') || 'อัปโหลดรูปภาพไม่สำเร็จ' });
           setShowAlert(true);
         }
       }
@@ -278,8 +305,42 @@ export const ProfileScreen = () => {
             <View style={styles.avatar}>
               {user?.profileImage ? (
                 <Image
-                  source={{ uri: user.profileImage.startsWith('http') ? user.profileImage : `${API_URL.replace('/api', '')}${user.profileImage}` }}
+                  key={user.profileImage} // Force re-render when image changes
+                  source={{ 
+                    uri: (() => {
+                      // Build full URL for image
+                      let imageUrl = user.profileImage;
+                      
+                      // If it's already a full URL, check for localhost and replace
+                      if (imageUrl.startsWith('http')) {
+                        // Replace localhost with actual server IP for mobile
+                        if (imageUrl.includes('localhost') || imageUrl.includes('127.0.0.1')) {
+                          const baseUrl = API_URL.replace('/api', '');
+                          imageUrl = imageUrl.replace(/https?:\/\/localhost:\d+/, baseUrl);
+                          imageUrl = imageUrl.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
+                        }
+                        return imageUrl;
+                      }
+                      
+                      // If it's a relative path, build full URL
+                      const baseUrl = API_URL.replace('/api', '');
+                      const imagePath = imageUrl.startsWith('/') 
+                        ? imageUrl 
+                        : '/' + imageUrl;
+                      const fullUrl = baseUrl + imagePath;
+                      console.log('Loading profile image:', fullUrl);
+                      return fullUrl;
+                    })(),
+                    cache: 'reload' // Force reload to show updated image
+                  }}
                   style={{ width: 100, height: 100, borderRadius: 50 }}
+                  onError={(error) => {
+                    console.error('Image load error:', error.nativeEvent.error);
+                    console.error('Failed URL:', user.profileImage);
+                  }}
+                  onLoad={() => {
+                    console.log('Image loaded successfully:', user.profileImage);
+                  }}
                 />
               ) : (
                 <Text variant="displaySmall" style={styles.avatarText}>
@@ -303,7 +364,16 @@ export const ProfileScreen = () => {
           </Text>
           <View style={styles.roleBadge}>
             <Text variant="labelSmall" style={styles.roleText}>
-              {user?.role || 'Employee'}
+              {(() => {
+                if (!user?.position) return '-';
+                if (typeof user.position === 'string') return user.position;
+                if (typeof user.position === 'object') {
+                  return locale === 'th' && user.position.nameTh 
+                    ? user.position.nameTh 
+                    : user.position.name || '-';
+                }
+                return '-';
+              })()}
             </Text>
           </View>
         </View>
@@ -416,9 +486,49 @@ export const ProfileScreen = () => {
             <View style={styles.infoCard}>
               <View style={styles.infoAvatarSection}>
                 <View style={styles.infoAvatar}>
-                  <Text variant="displayMedium" style={styles.avatarText}>
-                    {user?.firstName?.charAt(0) || 'U'}
-                  </Text>
+                  {user?.profileImage ? (
+                    <Image
+                      key={user.profileImage} // Force re-render when image changes
+                      source={{ 
+                        uri: (() => {
+                          let imageUrl = user.profileImage;
+                          
+                          // If it's already a full URL, check for localhost and replace
+                          if (imageUrl.startsWith('http')) {
+                            // Replace localhost with actual server IP for mobile
+                            if (imageUrl.includes('localhost') || imageUrl.includes('127.0.0.1')) {
+                              const baseUrl = API_URL.replace('/api', '');
+                              imageUrl = imageUrl.replace(/https?:\/\/localhost:\d+/, baseUrl);
+                              imageUrl = imageUrl.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
+                            }
+                            return imageUrl;
+                          }
+                          
+                          // If it's a relative path, build full URL
+                          const baseUrl = API_URL.replace('/api', '');
+                          const imagePath = imageUrl.startsWith('/') 
+                            ? imageUrl 
+                            : '/' + imageUrl;
+                          const fullUrl = baseUrl + imagePath;
+                          console.log('Loading info avatar:', fullUrl);
+                          return fullUrl;
+                        })(),
+                        cache: 'reload'
+                      }}
+                      style={{ width: 80, height: 80, borderRadius: 40 }}
+                      onError={(error) => {
+                        console.error('Info avatar load error:', error.nativeEvent.error);
+                        console.error('Failed URL:', user.profileImage);
+                      }}
+                      onLoad={() => {
+                        console.log('Info avatar loaded successfully');
+                      }}
+                    />
+                  ) : (
+                    <Text variant="displayMedium" style={styles.avatarText}>
+                      {user?.firstName?.charAt(0) || 'U'}
+                    </Text>
+                  )}
                 </View>
               </View>
 
@@ -498,8 +608,32 @@ export const ProfileScreen = () => {
 
               <InfoRow label="รหัสพนักงาน" value={user?.employeeId || '-'} />
               {/* Note: I am assuming user object has employeeId from backend response, added to auth check if needed */}
-              <InfoRow label="แผนก" value={user?.department || '-'} />
-              <InfoRow label="ตำแหน่ง" value={user?.position || '-'} />
+              <InfoRow 
+                label="แผนก" 
+                value={(() => {
+                  if (!user?.department) return '-';
+                  if (typeof user.department === 'string') return user.department;
+                  if (typeof user.department === 'object') {
+                    return locale === 'th' && user.department.nameTh 
+                      ? user.department.nameTh 
+                      : user.department.name || '-';
+                  }
+                  return '-';
+                })()} 
+              />
+              <InfoRow 
+                label="ตำแหน่ง" 
+                value={(() => {
+                  if (!user?.position) return '-';
+                  if (typeof user.position === 'string') return user.position;
+                  if (typeof user.position === 'object') {
+                    return locale === 'th' && user.position.nameTh 
+                      ? user.position.nameTh 
+                      : user.position.name || '-';
+                  }
+                  return '-';
+                })()} 
+              />
               <InfoRow label="วันที่เริ่มงาน" value={user?.startDate ? new Date(user.startDate).toLocaleDateString() : '-'} />
             </View>
           </ScrollView>

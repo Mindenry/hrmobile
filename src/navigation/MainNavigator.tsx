@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/home/HomeScreen';
@@ -28,10 +28,40 @@ import { useLanguage } from '../utils/i18n';
 // ... imports
 
 export const MainNavigator = () => {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  
+  // Memoize tab options to update when locale changes
+  const homeOptions = useMemo(() => ({
+    tabBarLabel: t('home'),
+    tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+      <Ionicons name="home-outline" size={24} color={color} />
+    ),
+  }), [t, locale]);
+
+  const notificationOptions = useMemo(() => ({
+    tabBarLabel: t('notification'),
+    tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+      <Ionicons name="notifications-outline" size={24} color={color} />
+    ),
+  }), [t, locale]);
+
+  const approvalOptions = useMemo(() => ({
+    tabBarLabel: t('approval'),
+    tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+      <Ionicons name="checkbox-outline" size={24} color={color} />
+    ),
+  }), [t, locale]);
+
+  const profileOptions = useMemo(() => ({
+    tabBarLabel: t('profile'),
+    tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+      <Ionicons name="person-outline" size={24} color={color} />
+    ),
+  }), [t, locale]);
 
   return (
     <Tab.Navigator
+      key={locale} // Force re-render when locale changes
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: 'white',
@@ -54,42 +84,22 @@ export const MainNavigator = () => {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{
-          tabBarLabel: t('clockIn'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="location-outline" size={24} color={color} />
-          ),
-        }}
+        options={homeOptions}
       />
       <Tab.Screen
         name="Notification"
         component={NotificationScreen}
-        options={{
-          tabBarLabel: t('notification'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="notifications-outline" size={24} color={color} />
-          ),
-        }}
+        options={notificationOptions}
       />
       <Tab.Screen
         name="Approval"
         component={ApprovalScreen}
-        options={{
-          tabBarLabel: t('approval'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="checkbox-outline" size={24} color={color} />
-          ),
-        }}
+        options={approvalOptions}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{
-          tabBarLabel: t('profile'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={24} color={color} />
-          ),
-        }}
+        options={profileOptions}
       />
       
       {/* Hidden Screens */}

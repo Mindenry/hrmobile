@@ -31,7 +31,7 @@ export const HomeScreen = () => {
     }, [dispatch, user?.id])
   );
 
-  // Auto-refresh data periodically (every 60 seconds)
+  // Auto-refresh data periodically (every 30 seconds for notifications)
   useEffect(() => {
     if (!user?.id) return;
 
@@ -49,8 +49,8 @@ export const HomeScreen = () => {
     // Refresh immediately
     refreshData();
 
-    // Refresh every 60 seconds
-    const interval = setInterval(refreshData, 60000);
+    // Refresh every 30 seconds for real-time notifications
+    const interval = setInterval(refreshData, 30000);
 
     return () => clearInterval(interval);
   }, [user?.id, dispatch]);
@@ -59,12 +59,28 @@ export const HomeScreen = () => {
   useEffect(() => {
     if (!user?.id) return;
 
+    // Request notification permissions on mount
+    notificationService.requestPermissions();
+
     const checkNotifications = async () => {
       try {
+        // First, fetch latest notifications from server
+        // @ts-ignore
+        const result = await dispatch(fetchNotifications());
+        
+        // Get the latest notifications from the result
+        const latestNotifications = result.payload as any[];
+        if (!latestNotifications) return;
+
         const currentTime = new Date();
-        const unreadNotifications = notifications.filter(n => !n.read);
+        const unreadNotifications = latestNotifications.filter((n: any) => !n.read);
+        
+        // Find new notifications since last check
         const newUnread = lastCheckedTime.current 
-          ? unreadNotifications.filter(n => new Date(n.date) > lastCheckedTime.current!)
+          ? unreadNotifications.filter((n: any) => {
+              const notificationDate = new Date(n.date);
+              return notificationDate > lastCheckedTime.current!;
+            })
           : unreadNotifications.slice(0, 5);
 
         // Show local notifications for new unread items
@@ -89,11 +105,11 @@ export const HomeScreen = () => {
     // Check immediately
     checkNotifications();
 
-    // Check every 30 seconds
-    const interval = setInterval(checkNotifications, 30000);
+    // Check every 15 seconds for more real-time experience
+    const interval = setInterval(checkNotifications, 15000);
 
     return () => clearInterval(interval);
-  }, [user?.id, notifications]);
+  }, [user?.id, dispatch]);
 
   return (
     <View style={styles.container}>
@@ -119,7 +135,7 @@ export const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: '#F8F9FA',
   },
   scrollContent: {
     flexGrow: 1,

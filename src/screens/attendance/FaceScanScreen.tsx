@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, ActivityIndic
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useLocation } from '../../hooks/useLocation';
@@ -54,9 +54,37 @@ export const FaceScanScreen = () => {
 
   const dispatch = useAppDispatch();
   const [permission, requestPermission] = useCameraPermissions();
+
   const { location, address } = useLocation();
   const cameraRef = useRef<CameraView>(null);
   const companyConfig = useAppSelector(state => state.company.config);
+
+  // Reset state when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      setStep('ready');
+      setVerificationStep('center');
+      setProgress(0);
+      setInstruction(t('positionFace'));
+      setFaceDetected(false);
+      setIsTakingPhoto(false);
+      setVerificationStatus({
+        center: false,
+        left: false,
+        right: false,
+      });
+      progressAnim.setValue(0);
+
+      
+      return () => {
+        // Optional cleanup when blurring
+        if (verificationTimeout.current) {
+          clearTimeout(verificationTimeout.current);
+          verificationTimeout.current = null;
+        }
+      };
+    }, [])
+  );
 
   const [step, setStep] = useState<ScanStep>('ready');
   const [verificationStep, setVerificationStep] = useState<VerificationStep>('center');
@@ -108,15 +136,8 @@ export const FaceScanScreen = () => {
         return; // Web doesn't support face detection
       }
 
-      // Check if we're in Expo Go (which doesn't support native modules)
-      // In Expo Go, Constants.executionEnvironment === 'storeClient'
-      // In development/production builds, it's 'standalone' or undefined
-      const isExpoGo = Constants?.executionEnvironment === 'storeClient';
-      
-      if (isExpoGo) {
-        console.log('Running in Expo Go - FaceDetector not available, using photo-only mode');
-        return;
-      }
+      // Note: We'll try to load the module regardless of environment check
+      // ensuring we don't artificially block it if it happens to be available.
 
       // Only try to require in development/production builds (not Expo Go)
       // The require will be caught if native module is missing
@@ -529,6 +550,14 @@ export const FaceScanScreen = () => {
           );
 
           if (distance > companyConfig.location.radius) {
+            console.log('Distance check failed:', {
+              userLat: location.coords.latitude,
+              userLng: location.coords.longitude,
+              companyLat: companyConfig.location.lat,
+              companyLng: companyConfig.location.lng,
+              distance,
+              radius: companyConfig.location.radius
+            });
             const errorMessage = `${t('locationTooFar')} (${Math.round(distance)}m / ${Math.round(companyConfig.location.radius)}m)`;
             throw { 
               message: errorMessage,
@@ -766,7 +795,7 @@ export const FaceScanScreen = () => {
             </TouchableOpacity>
             {!faceDetectorAvailable && (
               <Text variant="bodySmall" style={styles.photoModeText}>
-                (โหมดถ่ายรูป - Face Detection ไม่พร้อมใช้งาน)
+                {t('takePhoto')}
               </Text>
             )}
           </View>

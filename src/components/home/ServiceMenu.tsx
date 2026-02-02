@@ -59,12 +59,13 @@ export const ServiceMenu = () => {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 20,
+    marginBottom: 24,
   },
   sectionTitle: {
-    color: theme.colors.primary,
+    color: theme.colors.secondary,
     fontWeight: 'bold',
     marginBottom: 16,
+    fontSize: 18,
   },
   scrollContent: {
     paddingRight: 16,
@@ -72,25 +73,26 @@ const styles = StyleSheet.create({
   item: {
     alignItems: 'center',
     marginRight: 16,
-    width: 70,
+    width: 75,
   },
   iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
+    width: 64,
+    height: 64,
+    borderRadius: 16,
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
     shadowColor: theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 5,
   },
   label: {
     textAlign: 'center',
     color: theme.colors.secondary,
-    fontSize: 11,
+    fontSize: 12,
+    fontWeight: '500',
   },
 });

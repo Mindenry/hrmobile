@@ -1,6 +1,7 @@
 export default {
     // General
     welcome: "Welcome",
+    welcomeBack: "Welcome Back",
     login: "Login",
     logout: "Logout",
     email: "Email",
@@ -51,6 +52,8 @@ export default {
     ot: "OT",
     profile: "Profile",
     notification: "Notifications",
+    deleteNotification: "Delete Notification",
+    confirmDeleteNotification: "Are you sure you want to delete this notification?",
 
 
     // Profile

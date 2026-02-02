@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../utils/i18n';
-import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
@@ -52,9 +52,9 @@ export const ApprovalScreen = () => {
   // Store the actual value (All, Pending, etc.) instead of the display label
   const [statusFilter, setStatusFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
-  
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+
   const [selectedItem, setSelectedItem] = useState<RequestItem | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
 
@@ -218,13 +218,19 @@ export const ApprovalScreen = () => {
         </View>
 
         <View style={styles.filterRow}>
-            {/* Status Filter */}
+          {/* Status Filter */}
           <TouchableOpacity
             style={styles.filterButton}
-            onPress={() => setShowStatusDropdown(!showStatusDropdown)}
+            onPress={() => {
+              const next = !showStatusDropdown;
+              setShowStatusDropdown(next);
+              setShowTypeDropdown(false);
+            }}
           >
             <Text variant="bodySmall" color={theme.colors.secondary}>
-              {filterStatusOptions.find(o => o.value === statusFilter)?.key ? t(filterStatusOptions.find(o => o.value === statusFilter)!.key) : statusFilter}
+              {filterStatusOptions.find(o => o.value === statusFilter)?.key
+                ? t(filterStatusOptions.find(o => o.value === statusFilter)!.key)
+                : statusFilter}
             </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
@@ -232,43 +238,36 @@ export const ApprovalScreen = () => {
           {/* Type Filter */}
           <TouchableOpacity
             style={styles.filterButton}
-            onPress={() => setShowTypeDropdown(!showTypeDropdown)}
+            onPress={() => {
+              const next = !showTypeDropdown;
+              setShowTypeDropdown(next);
+              setShowStatusDropdown(false);
+            }}
           >
             <Text variant="bodySmall" color={theme.colors.secondary}>
-              {filterTypeOptions.find(o => o.value === typeFilter)?.key ? t(filterTypeOptions.find(o => o.value === typeFilter)!.key) : typeFilter}
+              {filterTypeOptions.find(o => o.value === typeFilter)?.key
+                ? t(filterTypeOptions.find(o => o.value === typeFilter)!.key)
+                : typeFilter}
             </Text>
             <Ionicons name="chevron-down" size={16} color={theme.colors.secondary} />
           </TouchableOpacity>
         </View>
 
-         {/* Status Dropdown */}
-        {showStatusDropdown && (
-          <View style={styles.dropdown}>
-            {filterStatusOptions.map((option) => (
+        {/* Single dropdown panel under filters */}
+        {(showStatusDropdown || showTypeDropdown) && (
+          <View style={styles.dropdownPanel}>
+            {(showStatusDropdown ? filterStatusOptions : filterTypeOptions).map(option => (
               <TouchableOpacity
                 key={option.value}
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setStatusFilter(option.value);
-                  setShowStatusDropdown(false);
-                }}
-              >
-                <Text variant="bodyMedium">{t(option.key)}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {/* Type Dropdown */}
-        {showTypeDropdown && (
-          <View style={[styles.dropdown, { left: '50%' }]}>
-            {filterTypeOptions.map((option) => (
-              <TouchableOpacity
-                key={option.value}
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setTypeFilter(option.value);
-                  setShowTypeDropdown(false);
+                  if (showStatusDropdown) {
+                    setStatusFilter(option.value);
+                    setShowStatusDropdown(false);
+                  } else {
+                    setTypeFilter(option.value);
+                    setShowTypeDropdown(false);
+                  }
                 }}
               >
                 <Text variant="bodyMedium">{t(option.key)}</Text>
@@ -301,63 +300,91 @@ export const ApprovalScreen = () => {
       <Modal
         visible={showDetailModal}
         animationType="slide"
-        transparent
+        presentationStyle="pageSheet"
         onRequestClose={() => setShowDetailModal(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text variant="labelLarge" style={styles.modalTitle}>{t('requestDetails')}</Text>
-              <TouchableOpacity onPress={() => setShowDetailModal(false)}>
-                <Ionicons name="close" size={24} color={theme.colors.secondary} />
-              </TouchableOpacity>
-            </View>
+        <View style={styles.modalSheet}>
+          {/* Header */}
+          <View style={[styles.modalHeader, { paddingTop: insets.top + 20 }]}>
+            <TouchableOpacity
+              style={styles.modalBackButton}
+              onPress={() => setShowDetailModal(false)}
+            >
+              <Ionicons name="chevron-back" size={24} color="white" />
+            </TouchableOpacity>
+            <Text variant="labelLarge" style={styles.modalHeaderTitle}>
+              {t('requestDetails')}
+            </Text>
+            <View style={{ width: 40 }} />
+          </View>
 
-            {selectedItem && (
-              <View style={styles.modalBody}>
-                <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('leaveTypeLabel') || t('otType')}</Text>
-                  <Text variant="bodyMedium" style={styles.detailValue}>
-                    {selectedItem.type === 'Leave' ? t('leave') : selectedItem.type === 'OT' ? t('ot') : selectedItem.typeTh}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('startDateLabel')}</Text>
-                  <Text variant="bodyMedium" style={styles.detailValue}>
-                    {formatThaiDate(selectedItem.startDate)}
-                    {selectedItem.endDate !== selectedItem.startDate && ` - ${formatThaiDate(selectedItem.endDate)}`}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('approval')}</Text>
-                  <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(selectedItem.status) }]}>
-                    <Text variant="labelSmall" style={{ color: getStatusColor(selectedItem.status), fontWeight: '600' }}>
-                      {getStatusText(selectedItem.status)}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('reason')}</Text>
-                  <Text variant="bodyMedium" style={{ ...styles.detailValue, flex: 1 }}>
-                    {selectedItem.reason}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('submittedDate')}</Text>
-                  <Text variant="bodyMedium" style={styles.detailValue}>
-                    {formatThaiDate(selectedItem.submittedAt)}
+          {selectedItem && (
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalBody}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.detailRow}>
+                <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                  {t('leaveTypeLabel') || t('otType')}
+                </Text>
+                <Text variant="bodyMedium" style={styles.detailValue}>
+                  {selectedItem.type === 'Leave'
+                    ? t('leave')
+                    : selectedItem.type === 'OT'
+                    ? t('ot')
+                    : selectedItem.typeTh}
+                </Text>
+              </View>
+              <View style={styles.detailRow}>
+                <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                  {t('startDateLabel')}
+                </Text>
+                <Text variant="bodyMedium" style={styles.detailValue}>
+                  {formatThaiDate(selectedItem.startDate)}
+                  {selectedItem.endDate !== selectedItem.startDate &&
+                    ` - ${formatThaiDate(selectedItem.endDate)}`}
+                </Text>
+              </View>
+              <View style={styles.detailRow}>
+                <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                  {t('approval')}
+                </Text>
+                <View
+                  style={[
+                    styles.statusBadge,
+                    { backgroundColor: getStatusBgColor(selectedItem.status) },
+                  ]}
+                >
+                  <Text
+                    variant="labelSmall"
+                    style={{ color: getStatusColor(selectedItem.status), fontWeight: '600' }}
+                  >
+                    {getStatusText(selectedItem.status)}
                   </Text>
                 </View>
               </View>
-            )}
-
-            <TouchableOpacity
-              style={styles.closeModalButton}
-              onPress={() => setShowDetailModal(false)}
-            >
-              <Text variant="labelLarge" color="white">{t('close')}</Text>
-            </TouchableOpacity>
-          </View>
+              <View style={styles.detailRow}>
+                <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                  {t('reason')}
+                </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{ ...styles.detailValue, flex: 1, textAlign: 'right' }}
+                >
+                  {selectedItem.reason}
+                </Text>
+              </View>
+              <View style={styles.detailRow}>
+                <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                  {t('submittedDate')}
+                </Text>
+                <Text variant="bodyMedium" style={styles.detailValue}>
+                  {formatThaiDate(selectedItem.submittedAt)}
+                </Text>
+              </View>
+            </ScrollView>
+          )}
         </View>
       </Modal>
     </View>
@@ -408,6 +435,7 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: 'row',
     gap: 12,
+    marginTop: 8,
   },
   filterButton: {
     flex: 1,
@@ -419,19 +447,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  dropdown: {
-    position: 'absolute',
-    top: 110,
-    left: 16,
-    right: '50%',
-    backgroundColor: 'white',
-    borderRadius: 8,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    zIndex: 100,
+  dropdownPanel: {
+    marginTop: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    overflow: 'hidden',
   },
   dropdownItem: {
     padding: 12,
@@ -486,29 +508,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 40,
   },
-  modalOverlay: {
+  modalSheet: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: 'white',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    maxHeight: '70%',
+    backgroundColor: '#FFF5F0',
   },
   modalHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    backgroundColor: theme.colors.secondary,
   },
   modalTitle: {
     color: theme.colors.primary,
     fontWeight: 'bold',
   },
+  modalBackButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalHeaderTitle: {
+    color: 'white',
+    fontWeight: 'bold',
+  },
+  modalScroll: {
+    flex: 1,
+  },
   modalBody: {
+    paddingHorizontal: 20,
+    paddingVertical: 24,
     gap: 16,
   },
   detailRow: {

@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export interface AttendanceRecord {
   id: number;
@@ -33,14 +34,22 @@ export const attendanceApi = {
         data: response.data,
       };
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Clock in failed';
-      const errorCode = error.response?.data?.code;
+      // 如果是业务逻辑错误（如距离太远），使用服务器返回的消息
+      if (error.response?.data?.message && error.response?.data?.code) {
+        return { 
+          success: false, 
+          message: error.response.data.message,
+          code: error.response.data.code,
+          distance: error.response?.data?.distance,
+          maxRadius: error.response?.data?.maxRadius
+        };
+      }
+      // 否则使用统一的错误处理
+      const errorResult = handleApiError(error, 'ไม่สามารถลงเวลาเข้างานได้');
       return { 
         success: false, 
-        message: errorMessage,
-        code: errorCode,
-        distance: error.response?.data?.distance,
-        maxRadius: error.response?.data?.maxRadius
+        message: errorResult.message,
+        code: errorResult.code,
       };
     }
   },
@@ -54,14 +63,22 @@ export const attendanceApi = {
         data: response.data,
       };
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Clock out failed';
-      const errorCode = error.response?.data?.code;
+      // 如果是业务逻辑错误（如距离太远），使用服务器返回的消息
+      if (error.response?.data?.message && error.response?.data?.code) {
+        return { 
+          success: false, 
+          message: error.response.data.message,
+          code: error.response.data.code,
+          distance: error.response?.data?.distance,
+          maxRadius: error.response?.data?.maxRadius
+        };
+      }
+      // 否则使用统一的错误处理
+      const errorResult = handleApiError(error, 'ไม่สามารถลงเวลาออกงานได้');
       return { 
         success: false, 
-        message: errorMessage,
-        code: errorCode,
-        distance: error.response?.data?.distance,
-        maxRadius: error.response?.data?.maxRadius
+        message: errorResult.message,
+        code: errorResult.code,
       };
     }
   },
@@ -70,7 +87,8 @@ export const attendanceApi = {
     try {
       const response = await client.get('/attendance/today');
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงข้อมูลการเข้างานวันนี้ได้');
       return null;
     }
   },
@@ -79,7 +97,8 @@ export const attendanceApi = {
     try {
       const response = await client.get('/attendance/history');
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงประวัติการเข้างานได้');
       return [];
     }
   },
@@ -102,7 +121,8 @@ export const attendanceApi = {
       });
 
       return result;
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงข้อมูลการเข้างานรายเดือนได้');
       return {};
     }
   },

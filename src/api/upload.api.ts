@@ -1,5 +1,6 @@
 import client from '../services/api/client';
 import { API_URL } from '../config';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export const uploadApi = {
   uploadImage: async (imageUri: string, type: 'profile' | 'attendance' = 'attendance'): Promise<{ success: boolean; url?: string; message?: string }> => {
@@ -52,9 +53,10 @@ export const uploadApi = {
       };
     } catch (error: any) {
       console.error('Upload image error:', error);
+      const errorResult = handleApiError(error, 'ไม่สามารถอัปโหลดรูปภาพได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to upload image',
+        message: errorResult.message,
       };
     }
   },

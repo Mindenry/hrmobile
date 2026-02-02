@@ -221,11 +221,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    padding: 16,
     paddingBottom: 100,
   },
   section: {
     backgroundColor: 'white',
-    marginHorizontal: 16,
     marginTop: 16,
     borderRadius: 16,
     padding: 16,

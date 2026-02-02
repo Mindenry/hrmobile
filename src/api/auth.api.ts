@@ -1,12 +1,27 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
+import { API_URL } from '../config';
 
 export const authApi = {
   login: async (email: string, password: string) => {
     try {
       const response = await client.post('/auth/login', { email, password });
+      const user = response.data.user;
+      
+      // Fix profileImage URL if it contains localhost (for mobile compatibility)
+      if (user?.profileImage && typeof user.profileImage === 'string') {
+        // Replace localhost with actual server IP from config
+        if (user.profileImage.includes('localhost') || user.profileImage.includes('127.0.0.1')) {
+          const baseUrl = API_URL.replace('/api', '');
+          user.profileImage = user.profileImage.replace(/https?:\/\/localhost:\d+/, baseUrl);
+          user.profileImage = user.profileImage.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
+          console.log('Fixed profileImage URL from localhost to:', user.profileImage);
+        }
+      }
+      
       return {
         success: true,
-        user: response.data.user,
+        user: user,
         token: response.data.token,
       };
     } catch (error: any) {
@@ -20,15 +35,29 @@ export const authApi = {
   getMe: async () => {
     try {
       const response = await client.get('/auth/me');
+      const user = response.data.user || response.data;
+      
+      // Fix profileImage URL if it contains localhost (for mobile compatibility)
+      if (user?.profileImage && typeof user.profileImage === 'string') {
+        // Replace localhost with actual server IP from config
+        if (user.profileImage.includes('localhost') || user.profileImage.includes('127.0.0.1')) {
+          const baseUrl = API_URL.replace('/api', '');
+          user.profileImage = user.profileImage.replace(/https?:\/\/localhost:\d+/, baseUrl);
+          user.profileImage = user.profileImage.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
+          console.log('Fixed profileImage URL from localhost to:', user.profileImage);
+        }
+      }
+      
       return {
         success: true,
-        user: response.data.user || response.data,
+        user: user,
       };
     } catch (error: any) {
       console.error('GetMe error:', error);
+      const errorResult = handleApiError(error, 'ไม่สามารถดึงข้อมูลผู้ใช้ได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to fetch user data',
+        message: errorResult.message,
       };
     }
   },

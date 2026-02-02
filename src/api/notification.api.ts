@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export interface NotificationItem {
   id: string;
@@ -23,17 +24,19 @@ export const notificationApi = {
         type: n.type,
         relatedId: n.relatedId,
       }));
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงข้อมูลการแจ้งเตือนได้');
       return [];
     }
   },
 
-  markAsRead: async (id: string): Promise<{ success: boolean; id: string }> => {
+  markAsRead: async (id: string): Promise<{ success: boolean; id: string; message?: string }> => {
     try {
       await client.put(`/notifications/${id}/read`);
       return { success: true, id };
-    } catch (error) {
-      return { success: false, id };
+    } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตสถานะการแจ้งเตือนได้');
+      return { success: false, id, message: errorResult.message };
     }
   },
 
@@ -46,8 +49,19 @@ export const notificationApi = {
     try {
       const response = await client.get('/notifications');
       return response.data.filter((n: any) => !n.read).length;
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงจำนวนการแจ้งเตือนที่ยังไม่อ่านได้');
       return 0;
+    }
+  },
+
+  deleteNotification: async (id: string): Promise<{ success: boolean; id: string; message?: string }> => {
+    try {
+      await client.delete(`/notifications/${id}`);
+      return { success: true, id };
+    } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถลบการแจ้งเตือนได้');
+      return { success: false, id, message: errorResult.message };
     }
   },
 };

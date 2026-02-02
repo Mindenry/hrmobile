@@ -85,6 +85,7 @@ export const OTScreen = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />}
+        showsVerticalScrollIndicator={false}
       >
         {/* Summary Card */}
         <View style={styles.summaryCard}>
@@ -151,12 +152,12 @@ export const OTScreen = () => {
                     </Text>
                     <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(item.status) }]}>
                       <Text variant="labelSmall" style={{ color: getStatusColor(item.status), fontWeight: '600' }}>
-                        {item.status === 'Pending' ? 'รออนุมัติ' : item.status === 'Approved' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ'}
+                        {item.status === 'Pending' ? t('pendingApproval') : item.status === 'Approved' ? t('approved') : t('rejected')}
                       </Text>
                     </View>
                   </View>
                   <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                    {item.startTime} - {item.endTime} ({item.hours} ชม.)
+                    {item.startTime} - {item.endTime} ({item.hours} {t('hrs')})
                   </Text>
                   <Text variant="bodySmall" color={theme.colors.custom.neutral[500]} numberOfLines={1}>
                     {item.reason}
@@ -242,6 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 16,
     padding: 16,
+    marginTop: 16,
   },
   sectionTitle: {
     color: theme.colors.primary,

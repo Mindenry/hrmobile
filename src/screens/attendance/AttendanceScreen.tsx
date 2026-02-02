@@ -279,6 +279,7 @@ export const AttendanceScreen = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchAttendance} />}
+        showsVerticalScrollIndicator={false}
       >
         {/* Calendar Card */}
         <View style={styles.calendarCard}>
@@ -549,6 +550,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 16,
     padding: 20,
+    marginTop: 16,
   },
   recordHeader: {
     flexDirection: 'row',
@@ -636,6 +638,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 16,
     padding: 20,
+    marginTop: 16,
   },
   holidayListTitle: {
     marginBottom: 16,

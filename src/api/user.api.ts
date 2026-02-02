@@ -1,13 +1,29 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
+import { API_URL } from '../config';
 
 export const userApi = {
     updateProfile: async (id: number, data: any) => {
         try {
             const response = await client.put(`/users/${id}`, data);
-            return { success: true, user: response.data };
+            const user = response.data;
+            
+            // Fix profileImage URL if it contains localhost (for mobile compatibility)
+            if (user?.profileImage && typeof user.profileImage === 'string') {
+                // Replace localhost with actual server IP from config
+                if (user.profileImage.includes('localhost') || user.profileImage.includes('127.0.0.1')) {
+                    const baseUrl = API_URL.replace('/api', '');
+                    user.profileImage = user.profileImage.replace(/https?:\/\/localhost:\d+/, baseUrl);
+                    user.profileImage = user.profileImage.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
+                    console.log('Fixed profileImage URL from localhost to:', user.profileImage);
+                }
+            }
+            
+            return { success: true, user: user };
         } catch (error: any) {
             console.error("Update profile error:", error);
-            return { success: false, message: error.response?.data?.message || 'Update failed' };
+            const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตข้อมูลโปรไฟล์ได้');
+            return { success: false, message: errorResult.message };
         }
     },
     
@@ -15,22 +31,37 @@ export const userApi = {
         try {
             const formData = new FormData();
             
-            // Infer file type and name
-            const filename = imageUri.split('/').pop() || 'avatar.jpg';
-            const match = /\.(\w+)$/.exec(filename);
-            const type = match ? `image/${match[1]}` : 'image/jpeg';
+            // Get file extension
+            const uriParts = imageUri.split('.');
+            const fileType = uriParts[uriParts.length - 1];
+            const filename = `profile-${Date.now()}.${fileType}`;
+            const type = `image/${fileType}`;
             
-            // Append as file
-            formData.append('file', { uri: imageUri, name: filename, type } as any);
+            // Append as profileImage (matching backend endpoint)
+            formData.append('profileImage', {
+                uri: imageUri,
+                name: filename,
+                type: type,
+            } as any);
             
-            const response = await client.post('/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
+            // Use /upload/profile endpoint
+            const response = await client.post('/upload/profile', formData, {
+                headers: { 
+                    'Content-Type': 'multipart/form-data',
+                },
             });
             
-            return { success: true, url: response.data.url };
+            // Return the URL from response
+            const url = response.data.url || response.data.fileUrl;
+            if (!url) {
+                throw new Error('No URL returned from server');
+            }
+            
+            return { success: true, url: url };
         } catch (error: any) {
             console.error("Upload avatar error:", error);
-            return { success: false, message: 'Upload failed' };
+            const errorResult = handleApiError(error, 'ไม่สามารถอัปโหลดรูปภาพได้');
+            return { success: false, message: errorResult.message };
         }
     }
 };

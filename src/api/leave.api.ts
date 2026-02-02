@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export interface LeaveType {
   id: string;
@@ -38,9 +39,9 @@ export const leaveApi = {
         remaining: item.remaining || 0,
         color: item.color || '#9E9E9E',
       }));
-    } catch (error) {
+    } catch (error: any) {
       console.error('Get balances error:', error);
-      // Return empty array if error, not mock data
+      handleApiError(error, 'ไม่สามารถดึงข้อมูลสิทธิ์การลาของคุณได้');
       return [];
     }
   },
@@ -59,7 +60,8 @@ export const leaveApi = {
         reason: h.reason,
         submittedAt: h.createdAt,
       }));
-    } catch (error) {
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงประวัติการลาของคุณได้');
       return [];
     }
   },
@@ -90,16 +92,18 @@ export const leaveApi = {
         },
       };
     } catch (error: any) {
-      return { success: false, message: error.response?.data?.message || 'Failed' };
+      const errorResult = handleApiError(error, 'ไม่สามารถส่งคำขอลาได้');
+      return { success: false, message: errorResult.message };
     }
   },
 
-  cancelRequest: async (id: string): Promise<{ success: boolean }> => {
+  cancelRequest: async (id: string): Promise<{ success: boolean; message?: string }> => {
     try {
       await client.put(`/leaves/${id}/cancel`);
       return { success: true };
-    } catch (error) {
-      return { success: false };
+    } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถยกเลิกคำขอลาได้');
+      return { success: false, message: errorResult.message };
     }
   },
 };

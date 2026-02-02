@@ -106,7 +106,7 @@ export const ClockInCard = () => {
                 {t('clockIn')}
               </Text>
               <Text variant="displaySmall" style={styles.timeValue}>
-                {clockInTime ? `${clockInTime}` : '--:--'}
+                {clockInTime ? dayjs(clockInTime).format('HH:mm') : '--:--'}
               </Text>
             </View>
             
@@ -117,7 +117,7 @@ export const ClockInCard = () => {
                 {t('clockOut')}
               </Text>
               <Text variant="displaySmall" style={styles.timeValue}>
-                {clockOutTime ? `${clockOutTime}` : '--:--'}
+                {clockOutTime ? dayjs(clockOutTime).format('HH:mm') : '--:--'}
               </Text>
             </View>
           </View>

@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export interface Appointment {
   id: number;
@@ -43,8 +44,10 @@ export const appointmentApi = {
       
       const response = await client.get('/appointments/my', { params });
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Get appointments error:', error);
+      const errorResult = handleApiError(error, 'ไม่สามารถดึงข้อมูลนัดหมายได้');
+      // 返回空数组，但错误信息已在控制台记录
       return [];
     }
   },
@@ -53,8 +56,9 @@ export const appointmentApi = {
     try {
       const response = await client.get(`/appointments/${id}`);
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Get appointment by ID error:', error);
+      handleApiError(error, 'ไม่สามารถดึงข้อมูลนัดหมายได้');
       return null;
     }
   },
@@ -75,9 +79,10 @@ export const appointmentApi = {
         data: response.data,
       };
     } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถสร้างนัดหมายได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to create appointment',
+        message: errorResult.message,
       };
     }
   },
@@ -98,9 +103,10 @@ export const appointmentApi = {
         data: response.data,
       };
     } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตนัดหมายได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to update appointment',
+        message: errorResult.message,
       };
     }
   },
@@ -110,9 +116,10 @@ export const appointmentApi = {
       await client.delete(`/appointments/${id}`);
       return { success: true };
     } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถลบนัดหมายได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to delete appointment',
+        message: errorResult.message,
       };
     }
   },
@@ -122,9 +129,10 @@ export const appointmentApi = {
       await client.put(`/appointments/${id}/status`, { status });
       return { success: true };
     } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตสถานะได้');
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to update status',
+        message: errorResult.message,
       };
     }
   },

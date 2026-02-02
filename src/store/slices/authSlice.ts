@@ -11,8 +11,8 @@ interface User {
   phone: string;
   employeeId?: string;
   startDate?: string;
-  position: string;
-  department: string;
+  position: string | { id: number; name: string; nameTh?: string } | null;
+  department: string | { id: number; name: string; nameTh?: string } | null;
   avatar?: string;
   profileImage?: string;
   role?: string;

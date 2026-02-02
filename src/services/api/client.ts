@@ -45,14 +45,17 @@ client.interceptors.response.use(
         return response;
     },
     (error) => {
-        console.error('API Error:', {
-            url: error.config?.url,
-            method: error.config?.method,
-            status: error.response?.status,
-            message: error.message,
-            code: error.code,
-            baseURL: error.config?.baseURL,
-        });
+        // 只在开发环境或重要错误时记录详细信息
+        if (__DEV__ || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
+            console.error('API Error:', {
+                url: error.config?.url,
+                method: error.config?.method,
+                status: error.response?.status,
+                message: error.message,
+                code: error.code,
+                baseURL: error.config?.baseURL,
+            });
+        }
         return Promise.reject(error);
     }
 );

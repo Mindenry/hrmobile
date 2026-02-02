@@ -1,4 +1,5 @@
 import client from '../services/api/client';
+import { handleApiError } from '../utils/apiErrorHandler';
 
 export const newsApi = {
     getNews: async () => {
@@ -9,10 +10,10 @@ export const newsApi = {
                 data: response.data,
             };
         } catch (error: any) {
-            console.error(error);
+            const errorResult = handleApiError(error, 'ไม่สามารถดึงข้อมูลข่าวสารได้');
             return {
                 success: false,
-                message: error.response?.data?.message || 'Failed to fetch news',
+                message: errorResult.message,
             };
         }
     },

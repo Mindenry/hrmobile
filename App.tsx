@@ -18,6 +18,7 @@ import { theme } from './src/utils/theme';
 import { store, persistor } from './src/store/store';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { notificationService } from './src/services/notificationService';
+import { LanguageProvider } from './src/contexts/LanguageContext';
 
 // Deep linking removed - using email-based invitation system instead
 
@@ -31,12 +32,27 @@ export default function App() {
       return;
     }
 
-    // Request notification permissions
-    notificationService.requestPermissions();
+    // Request notification permissions immediately
+    notificationService.requestPermissions().then(granted => {
+      if (granted) {
+        console.log('Notification permissions granted');
+      } else {
+        console.warn('Notification permissions not granted');
+      }
+    });
+
+    // Configure notification behavior
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
 
     // Listen for notifications received while app is foregrounded
     notificationListener.current = notificationService.addNotificationReceivedListener(notification => {
-      console.log('Notification received:', notification);
+      console.log('Notification received in foreground:', notification);
     });
 
     // Listen for user tapping on notification
@@ -75,12 +91,14 @@ export default function App() {
   return (
     <ReduxProvider store={store}>
       <PersistGate loading={null} persistor={persistor}>
-        <PaperProvider theme={theme}>
-          <NavigationContainer>
-            <RootNavigator />
-            <StatusBar style="auto" />
-          </NavigationContainer>
-        </PaperProvider>
+        <LanguageProvider>
+          <PaperProvider theme={theme}>
+            <NavigationContainer>
+              <RootNavigator />
+              <StatusBar style="auto" />
+            </NavigationContainer>
+          </PaperProvider>
+        </LanguageProvider>
       </PersistGate>
     </ReduxProvider>
   );

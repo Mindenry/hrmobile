@@ -1,6 +1,7 @@
 export default {
     // General
     welcome: "ยินดีต้อนรับ",
+    welcomeBack: "ยินดีต้อนรับกลับมา",
     login: "เข้าสู่ระบบ",
     logout: "ออกจากระบบ",
     email: "อีเมล",
@@ -47,6 +48,8 @@ export default {
     // Navigation
     home: "หน้าแรก",
     notification: "การแจ้งเตือน",
+    deleteNotification: "ลบการแจ้งเตือน",
+    confirmDeleteNotification: "คุณต้องการลบการแจ้งเตือนนี้หรือไม่?",
     attendance: "ลงเวลา",
     leave: "ลางาน",
     ot: "โอที",
