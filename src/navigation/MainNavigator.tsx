@@ -17,8 +17,8 @@ import { ApprovalScreen } from '../screens/approval/ApprovalScreen';
 import { NotificationScreen } from '../screens/notification/NotificationScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { PayrollScreen } from '../screens/payroll/PayrollScreen';
-import { AppointmentsScreen } from '../screens/appointment/AppointmentsScreen';
-import { AppointmentDetailScreen } from '../screens/appointment/AppointmentDetailScreen';
+// import { AppointmentsScreen } from '../screens/appointment/AppointmentsScreen';
+// import { AppointmentDetailScreen } from '../screens/appointment/AppointmentDetailScreen';
 import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -29,7 +29,7 @@ import { useLanguage } from '../utils/i18n';
 
 export const MainNavigator = () => {
   const { t, locale } = useLanguage();
-  
+
   // Memoize tab options to update when locale changes
   const homeOptions = useMemo(() => ({
     tabBarLabel: t('home'),
@@ -101,7 +101,7 @@ export const MainNavigator = () => {
         component={ProfileScreen}
         options={profileOptions}
       />
-      
+
       {/* Hidden Screens */}
       {/* ... keep hidden screens as is ... */}
       <Tab.Screen
@@ -188,7 +188,7 @@ export const MainNavigator = () => {
           tabBarItemStyle: { display: 'none' }
         }}
       />
-      <Tab.Screen
+      {/* <Tab.Screen
         name="Appointments"
         component={AppointmentsScreen}
         options={{
@@ -211,7 +211,7 @@ export const MainNavigator = () => {
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }
         }}
-      />
+      /> */}
     </Tab.Navigator>
   );
 };

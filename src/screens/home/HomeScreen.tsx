@@ -9,7 +9,7 @@ import { theme } from '../../utils/theme';
 import { HomeHeader } from '../../components/home/HomeHeader';
 import { ClockInCard } from '../../components/attendance/ClockInCard';
 import { ServiceMenu } from '../../components/home/ServiceMenu';
-import { AppointmentWidget } from '../../components/home/AppointmentWidget';
+// import { AppointmentWidget } from '../../components/home/AppointmentWidget';
 import { NewsWidget } from '../../components/home/NewsWidget';
 import { notificationService } from '../../services/notificationService';
 
@@ -67,20 +67,20 @@ export const HomeScreen = () => {
         // First, fetch latest notifications from server
         // @ts-ignore
         const result = await dispatch(fetchNotifications());
-        
+
         // Get the latest notifications from the result
         const latestNotifications = result.payload as any[];
         if (!latestNotifications) return;
 
         const currentTime = new Date();
         const unreadNotifications = latestNotifications.filter((n: any) => !n.read);
-        
+
         // Find new notifications since last check
-        const newUnread = lastCheckedTime.current 
+        const newUnread = lastCheckedTime.current
           ? unreadNotifications.filter((n: any) => {
-              const notificationDate = new Date(n.date);
-              return notificationDate > lastCheckedTime.current!;
-            })
+            const notificationDate = new Date(n.date);
+            return notificationDate > lastCheckedTime.current!;
+          })
           : unreadNotifications.slice(0, 5);
 
         // Show local notifications for new unread items
@@ -113,7 +113,7 @@ export const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
-      <ScrollView 
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         bounces={true}
@@ -124,7 +124,7 @@ export const HomeScreen = () => {
         <View style={styles.content}>
           <ClockInCard />
           <ServiceMenu />
-          <AppointmentWidget />
+          {/* <AppointmentWidget /> */}
           <NewsWidget />
         </View>
       </ScrollView>

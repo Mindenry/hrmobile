@@ -5,9 +5,9 @@ import { API_URL } from '../config';
 export const authApi = {
   login: async (email: string, password: string) => {
     try {
-      const response = await client.post('/auth/login', { email, password });
+      const response = await client.post('/auth/login', { email, password, platform: 'mobile' });
       const user = response.data.user;
-      
+
       // Fix profileImage URL if it contains localhost (for mobile compatibility)
       if (user?.profileImage && typeof user.profileImage === 'string') {
         // Replace localhost with actual server IP from config
@@ -18,7 +18,7 @@ export const authApi = {
           console.log('Fixed profileImage URL from localhost to:', user.profileImage);
         }
       }
-      
+
       return {
         success: true,
         user: user,
@@ -36,7 +36,7 @@ export const authApi = {
     try {
       const response = await client.get('/auth/me');
       const user = response.data.user || response.data;
-      
+
       // Fix profileImage URL if it contains localhost (for mobile compatibility)
       if (user?.profileImage && typeof user.profileImage === 'string') {
         // Replace localhost with actual server IP from config
@@ -47,7 +47,7 @@ export const authApi = {
           console.log('Fixed profileImage URL from localhost to:', user.profileImage);
         }
       }
-      
+
       return {
         success: true,
         user: user,
@@ -82,13 +82,13 @@ export const authApi = {
     try {
       console.log('Verifying invite email:', email);
       console.log('API URL:', client.defaults.baseURL);
-      
+
       const response = await client.post('/auth/invite/verify', { email }, {
         timeout: 15000, // 15 seconds
       });
-      
+
       console.log('Verify invite response:', response.data);
-      
+
       if (response.data.success) {
         return {
           success: true,
@@ -110,7 +110,7 @@ export const authApi = {
         response: error.response?.data,
         status: error.response?.status,
       });
-      
+
       // Handle different error types
       if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
         return {
@@ -118,14 +118,14 @@ export const authApi = {
           message: 'การเชื่อมต่อหมดเวลา กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและลองใหม่อีกครั้ง',
         };
       }
-      
+
       if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND' || error.code === 'ERR_NETWORK') {
         return {
           success: false,
           message: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบ:\n1. การเชื่อมต่ออินเทอร์เน็ต\n2. ว่า backend server ทำงานอยู่\n3. IP address ถูกต้อง',
         };
       }
-      
+
       if (error.response) {
         // Server responded with error
         const status = error.response.status;
@@ -146,7 +146,7 @@ export const authApi = {
           message: error.response?.data?.message || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์',
         };
       }
-      
+
       if (error.request) {
         // Request was made but no response
         return {
@@ -154,7 +154,7 @@ export const authApi = {
           message: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
         };
       }
-      
+
       return {
         success: false,
         message: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
