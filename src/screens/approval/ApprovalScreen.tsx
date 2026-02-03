@@ -1,17 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useLanguage } from '../../utils/i18n';
-import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, RefreshControl, ScrollView, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
-import { leaveApi } from '../../api/leave.api';
-import { otApi } from '../../api/ot.api';
+import { leaveApi, LeaveRequestWithUser } from '../../api/leave.api';
+import { otApi, OTRequestWithUser } from '../../api/ot.api';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../store/store';
 
 type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
 type RequestType = 'Leave' | 'OT' | 'Makeup';
+type TabType = 'myRequests' | 'forApproval';
 
 interface RequestItem {
   id: string;
@@ -23,9 +26,10 @@ interface RequestItem {
   status: ApprovalStatus;
   reason: string;
   submittedAt: string;
+  employeeName?: string;
+  department?: string;
 }
 
-// Move filters inside component or use keys
 const filterStatusOptions = [
   { key: 'allStatus', value: 'All' },
   { key: 'pendingApproval', value: 'Pending' },
@@ -37,7 +41,6 @@ const filterTypeOptions = [
   { key: 'allType', value: 'All' },
   { key: 'leave', value: 'Leave' },
   { key: 'ot', value: 'OT' },
-  { key: 'workHours', value: 'Makeup' },
 ];
 
 export const ApprovalScreen = () => {
@@ -45,11 +48,22 @@ export const ApprovalScreen = () => {
   const navigation = useNavigation();
   const { t, locale } = useLanguage();
 
-  const [requests, setRequests] = useState<RequestItem[]>([]);
+  // Get user role from Redux store
+  const user = useSelector((state: RootState) => state.auth.user);
+  const userRole = user?.role?.toUpperCase() || 'EMPLOYEE';
+  const canApprove = ['CEO', 'HR_ADMIN', 'MANAGER'].includes(userRole);
+
+  // Active Tab
+  const [activeTab, setActiveTab] = useState<TabType>('myRequests');
+
+  // My Requests State
+  const [myRequests, setMyRequests] = useState<RequestItem[]>([]);
+
+  // For Approval State (CEO/Manager only)
+  const [pendingRequests, setPendingRequests] = useState<RequestItem[]>([]);
+
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // Store the actual value (All, Pending, etc.) instead of the display label
   const [statusFilter, setStatusFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
@@ -57,11 +71,11 @@ export const ApprovalScreen = () => {
 
   const [selectedItem, setSelectedItem] = useState<RequestItem | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
 
-  const fetchData = async () => {
-    setIsLoading(true);
+  // Fetch My Requests
+  const fetchMyRequests = async () => {
     try {
-      // Get all user's requests from API
       const leaveHistory = await leaveApi.getHistory();
       const otHistory = await otApi.getOTHistory();
 
@@ -90,14 +104,70 @@ export const ApprovalScreen = () => {
         })),
       ];
 
-      // Sort by submitted date
       allRequests.sort((a, b) =>
         new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
       );
 
-      setRequests(allRequests);
+      setMyRequests(allRequests);
     } catch (error) {
-      console.error('Failed to fetch requests:', error);
+      console.error('Failed to fetch my requests:', error);
+    }
+  };
+
+  // Fetch Pending Requests for Approval (CEO/Manager only)
+  const fetchPendingRequests = async () => {
+    if (!canApprove) return;
+
+    try {
+      const leaveAll = await leaveApi.getAllPending();
+      const otAll = await otApi.getAllPendingOT();
+
+      const allPending: RequestItem[] = [
+        ...leaveAll.map(item => ({
+          id: item.id,
+          type: 'Leave' as RequestType,
+          typeTh: item.typeTh || item.type,
+          applicationType: 'Leave Application',
+          startDate: item.startDate,
+          endDate: item.endDate,
+          status: item.status as ApprovalStatus,
+          reason: item.reason,
+          submittedAt: item.submittedAt || item.startDate,
+          employeeName: item.employeeName,
+          department: item.department,
+        })),
+        ...otAll.map(item => ({
+          id: item.id,
+          type: 'OT' as RequestType,
+          typeTh: item.typeTh || item.type,
+          applicationType: 'Overtime Application',
+          startDate: item.date,
+          endDate: item.date,
+          status: item.status as ApprovalStatus,
+          reason: item.reason,
+          submittedAt: item.submittedAt || item.date,
+          employeeName: item.employeeName,
+          department: item.department,
+        })),
+      ];
+
+      allPending.sort((a, b) =>
+        new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+      );
+
+      setPendingRequests(allPending);
+    } catch (error) {
+      console.error('Failed to fetch pending requests:', error);
+    }
+  };
+
+  const fetchData = async () => {
+    setIsLoading(true);
+    try {
+      await Promise.all([
+        fetchMyRequests(),
+        fetchPendingRequests(),
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -107,10 +177,20 @@ export const ApprovalScreen = () => {
     fetchData();
   }, []);
 
-  const filteredRequests = requests.filter((item) => {
-    // Search both Thai type and generic reason
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [])
+  );
+
+  // Get the data based on active tab
+  const currentData = activeTab === 'myRequests' ? myRequests : pendingRequests;
+
+  // Apply filters to current data
+  const filteredRequests = currentData.filter((item) => {
     const matchesSearch = (item.typeTh || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.reason || '').toLowerCase().includes(searchQuery.toLowerCase());
+      (item.reason || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.employeeName || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'All' || item.status === statusFilter;
     const matchesType = typeFilter === 'All' || item.type === typeFilter;
@@ -118,11 +198,14 @@ export const ApprovalScreen = () => {
     return matchesSearch && matchesStatus && matchesType;
   });
 
+  // Pending count for badge
+  const pendingCount = pendingRequests.filter(r => r.status === 'Pending').length;
+
   const formatThaiDate = (dateStr: string) => {
     const date = dayjs(dateStr);
     if (locale === 'th') {
-        const beYear = date.year() + 543;
-        return `${date.format('DD/MM/')}${beYear}`;
+      const beYear = date.year() + 543;
+      return `${date.format('DD/MM/')}${beYear}`;
     }
     return date.format('DD/MM/YYYY');
   };
@@ -163,6 +246,72 @@ export const ApprovalScreen = () => {
     }
   };
 
+  // Approve/Reject handlers
+  const handleApprove = async () => {
+    if (!selectedItem) return;
+
+    setIsApproving(true);
+    try {
+      let result;
+      if (selectedItem.type === 'Leave') {
+        result = await leaveApi.approveRequest(selectedItem.id);
+      } else {
+        result = await otApi.approveOT(selectedItem.id);
+      }
+
+      if (result.success) {
+        Alert.alert('✅ ' + t('approved'), t('requestApprovedSuccess') || 'Request approved successfully');
+        setShowDetailModal(false);
+        fetchData(); // Refresh data
+      } else {
+        Alert.alert('Error', result.message || 'Failed to approve');
+      }
+    } catch (error) {
+      Alert.alert('Error', 'An unexpected error occurred');
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!selectedItem) return;
+
+    Alert.alert(
+      t('confirmReject') || 'Confirm Reject',
+      t('confirmRejectMessage') || 'Are you sure you want to reject this request?',
+      [
+        { text: t('cancel') || 'Cancel', style: 'cancel' },
+        {
+          text: t('reject') || 'Reject',
+          style: 'destructive',
+          onPress: async () => {
+            setIsApproving(true);
+            try {
+              let result;
+              if (selectedItem.type === 'Leave') {
+                result = await leaveApi.rejectRequest(selectedItem.id);
+              } else {
+                result = await otApi.rejectOT(selectedItem.id);
+              }
+
+              if (result.success) {
+                Alert.alert('❌ ' + t('rejected'), t('requestRejectedSuccess') || 'Request rejected');
+                setShowDetailModal(false);
+                fetchData();
+              } else {
+                Alert.alert('Error', result.message || 'Failed to reject');
+              }
+            } catch (error) {
+              Alert.alert('Error', 'An unexpected error occurred');
+            } finally {
+              setIsApproving(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const renderItem = ({ item }: { item: RequestItem }) => (
     <TouchableOpacity
       style={styles.card}
@@ -177,9 +326,14 @@ export const ApprovalScreen = () => {
         </View>
         <View style={styles.cardContent}>
           <Text variant="labelLarge" style={styles.cardTitle}>
-            {/* Show localized type if possible, or fallback to Thai/English from backend */}
-            {item.type === 'Leave' ? t('leave') : item.type === 'OT' ? t('ot') : item.typeTh} 
+            {item.type === 'Leave' ? t('leave') : item.type === 'OT' ? t('ot') : item.typeTh}
           </Text>
+          {/* Show employee name if viewing For Approval tab */}
+          {activeTab === 'forApproval' && item.employeeName && (
+            <Text variant="bodySmall" style={{ color: theme.colors.primary, fontWeight: '600' }}>
+              👤 {item.employeeName}
+            </Text>
+          )}
           <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
             {formatThaiDate(item.startDate)}
             {item.endDate !== item.startDate && ` - ${formatThaiDate(item.endDate)}`}
@@ -201,8 +355,45 @@ export const ApprovalScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 30 }]}>
-        <Text variant="headlineSmall" style={styles.headerTitle}>{t('myRequests')}</Text>
+        <Text variant="headlineSmall" style={styles.headerTitle}>
+          {canApprove ? t('approvals') || 'Approvals' : t('myRequests')}
+        </Text>
       </View>
+
+      {/* Tab Bar (only for CEO/Manager) */}
+      {canApprove && (
+        <View style={styles.tabContainer}>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'myRequests' && styles.tabActive]}
+            onPress={() => setActiveTab('myRequests')}
+          >
+            <Text
+              variant="labelMedium"
+              style={activeTab === 'myRequests' ? styles.tabTextActive : styles.tabText}
+            >
+              {t('myRequests') || 'My Requests'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'forApproval' && styles.tabActive]}
+            onPress={() => setActiveTab('forApproval')}
+          >
+            <View style={styles.tabWithBadge}>
+              <Text
+                variant="labelMedium"
+                style={activeTab === 'forApproval' ? styles.tabTextActive : styles.tabText}
+              >
+                {t('forApproval') || 'For Approval'}
+              </Text>
+              {pendingCount > 0 && (
+                <View style={styles.badge}>
+                  <Text variant="labelSmall" style={styles.badgeText}>{pendingCount}</Text>
+                </View>
+              )}
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Search & Filters */}
       <View style={styles.filterContainer}>
@@ -290,7 +481,7 @@ export const ApprovalScreen = () => {
           <View style={styles.emptyState}>
             <Ionicons name="document-text-outline" size={48} color={theme.colors.custom.neutral[500]} />
             <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 12 }}>
-              {t('noRequests')}
+              {activeTab === 'forApproval' ? (t('noPendingRequests') || 'No pending requests') : t('noRequests')}
             </Text>
           </View>
         }
@@ -324,6 +515,21 @@ export const ApprovalScreen = () => {
               contentContainerStyle={styles.modalBody}
               showsVerticalScrollIndicator={false}
             >
+              {/* Employee Name (For Approval Tab) */}
+              {activeTab === 'forApproval' && selectedItem.employeeName && (
+                <View style={styles.employeeCard}>
+                  <Ionicons name="person-circle-outline" size={40} color={theme.colors.primary} />
+                  <View style={{ marginLeft: 12 }}>
+                    <Text variant="labelLarge" style={{ color: theme.colors.secondary }}>
+                      {selectedItem.employeeName}
+                    </Text>
+                    <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
+                      {selectedItem.department}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
               <View style={styles.detailRow}>
                 <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
                   {t('leaveTypeLabel') || t('otType')}
@@ -332,8 +538,8 @@ export const ApprovalScreen = () => {
                   {selectedItem.type === 'Leave'
                     ? t('leave')
                     : selectedItem.type === 'OT'
-                    ? t('ot')
-                    : selectedItem.typeTh}
+                      ? t('ot')
+                      : selectedItem.typeTh}
                 </Text>
               </View>
               <View style={styles.detailRow}>
@@ -383,6 +589,32 @@ export const ApprovalScreen = () => {
                   {formatThaiDate(selectedItem.submittedAt)}
                 </Text>
               </View>
+
+              {/* Approve/Reject Buttons (CEO/Manager only, Pending status only) */}
+              {canApprove && activeTab === 'forApproval' && selectedItem.status === 'Pending' && (
+                <View style={styles.actionButtons}>
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.rejectButton]}
+                    onPress={handleReject}
+                    disabled={isApproving}
+                  >
+                    <Ionicons name="close-circle" size={20} color="#fff" />
+                    <Text variant="labelMedium" style={styles.actionButtonText}>
+                      {t('reject') || 'Reject'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.approveButton]}
+                    onPress={handleApprove}
+                    disabled={isApproving}
+                  >
+                    <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                    <Text variant="labelMedium" style={styles.actionButtonText}>
+                      {t('approve') || 'Approve'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </ScrollView>
           )}
         </View>
@@ -405,11 +637,58 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: 'bold',
   },
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: -10,
+    borderRadius: 12,
+    padding: 4,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  tabActive: {
+    backgroundColor: theme.colors.primary,
+  },
+  tabText: {
+    color: theme.colors.custom.neutral[600],
+  },
+  tabTextActive: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  tabWithBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  badge: {
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    minWidth: 20,
+    alignItems: 'center',
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   filterContainer: {
     backgroundColor: 'white',
     padding: 16,
     marginHorizontal: 16,
-    marginTop: -10,
+    marginTop: 12,
     borderRadius: 16,
     elevation: 2,
     shadowColor: '#000',
@@ -520,10 +799,6 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: theme.colors.secondary,
   },
-  modalTitle: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
-  },
   modalBackButton: {
     width: 40,
     height: 40,
@@ -543,6 +818,19 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     gap: 16,
   },
+  employeeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -553,11 +841,28 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textAlign: 'right',
   },
-  closeModalButton: {
-    backgroundColor: theme.colors.secondary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 12,
     marginTop: 24,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 8,
+  },
+  approveButton: {
+    backgroundColor: '#22C55E',
+  },
+  rejectButton: {
+    backgroundColor: '#EF4444',
+  },
+  actionButtonText: {
+    color: '#fff',
+    fontWeight: '600',
   },
 });

@@ -106,4 +106,57 @@ export const leaveApi = {
       return { success: false, message: errorResult.message };
     }
   },
+
+  // ===== CEO/Manager Approval Functions =====
+
+  /** Get all leave requests (for approval) */
+  getAllPending: async (): Promise<LeaveRequestWithUser[]> => {
+    try {
+      const response = await client.get('/leaves/all');
+      return response.data.map((h: any) => ({
+        id: h.id.toString(),
+        type: h.type,
+        typeTh: h.typeTh,
+        startDate: h.startDate,
+        endDate: h.endDate,
+        days: h.days,
+        status: h.status.charAt(0) + h.status.slice(1).toLowerCase(),
+        reason: h.reason,
+        submittedAt: h.createdAt,
+        employeeName: h.user ? `${h.user.firstName} ${h.user.lastName}` : 'Unknown',
+        department: h.user?.department || '',
+      }));
+    } catch (error: any) {
+      handleApiError(error, 'ไม่สามารถดึงรายการลาทั้งหมดได้');
+      return [];
+    }
+  },
+
+  /** Approve a leave request */
+  approveRequest: async (id: string): Promise<{ success: boolean; message?: string }> => {
+    try {
+      await client.put(`/leaves/${id}/status`, { status: 'APPROVED' });
+      return { success: true };
+    } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถอนุมัติคำขอได้');
+      return { success: false, message: errorResult.message };
+    }
+  },
+
+  /** Reject a leave request */
+  rejectRequest: async (id: string): Promise<{ success: boolean; message?: string }> => {
+    try {
+      await client.put(`/leaves/${id}/status`, { status: 'REJECTED' });
+      return { success: true };
+    } catch (error: any) {
+      const errorResult = handleApiError(error, 'ไม่สามารถปฏิเสธคำขอได้');
+      return { success: false, message: errorResult.message };
+    }
+  },
 };
+
+/** Extended type with user info for approval screen */
+export interface LeaveRequestWithUser extends LeaveRequest {
+  employeeName: string;
+  department: string;
+}
