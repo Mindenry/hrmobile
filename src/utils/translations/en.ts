@@ -269,6 +269,15 @@ export default {
     submittedDate: "Submitted Date",
     close: "Close",
     noRequests: "No requests found",
+    approvals: "Approvals",
+    approve: "Approve",
+    reject: "Reject",
+    forApproval: "For Approval",
+    noPendingRequests: "No pending requests",
+    confirmReject: "Confirm Reject",
+    confirmRejectMessage: "Are you sure you want to reject this request?",
+    requestApprovedSuccess: "Request approved successfully",
+    requestRejectedSuccess: "Request rejected",
 
     // Notifications
     noNotifications: "No notifications",
@@ -286,9 +295,9 @@ export default {
     simulateMode: "Simulate Mode (Face Detection not available)",
     alreadyClockedOut: "Already clocked out",
     centerFace: "Please center your face",
-    turnLeft: "Please turn your head to the left",
-    turnRight: "Please turn your head to the right",
-    positionFace: "Please position your face in the frame",
+    // turnLeft: "Please turn your head to the left",
+    // turnRight: "Please turn your head to the right",
+    // positionFace: "Please position your face in the frame",
 
     // Home Screen
     service: "Service",

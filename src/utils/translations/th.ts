@@ -269,6 +269,15 @@ export default {
     submittedDate: "วันที่ส่ง",
     close: "ปิด",
     noRequests: "ไม่พบคำขอ",
+    approvals: "การอนุมัติ",
+    approve: "อนุมัติ",
+    reject: "ปฏิเสธ",
+    forApproval: "รอการอนุมัติ",
+    noPendingRequests: "ไม่มีคำขอที่รออนุมัติ",
+    confirmReject: "ยืนยันการปฏิเสธ",
+    confirmRejectMessage: "คุณแน่ใจหรือไม่ที่จะปฏิเสธคำขอนี้?",
+    requestApprovedSuccess: "อนุมัติคำขอเรียบร้อยแล้ว",
+    requestRejectedSuccess: "ปฏิเสธคำขอเรียบร้อยแล้ว",
 
     // Notifications
     noNotifications: "ไม่มีการแจ้งเตือน",
@@ -286,9 +295,9 @@ export default {
     simulateMode: "โหมดจำลอง (Face Detection ไม่พร้อมใช้งาน)",
     alreadyClockedOut: "ลงเวลาออกแล้ว",
     centerFace: "กรุณาจัดใบหน้าให้อยู่กึ่งกลาง",
-    turnLeft: "กรุณาหันหน้าไปทางซ้าย",
-    turnRight: "กรุณาหันหน้าไปทางขวา",
-    positionFace: "กรุณาวางใบหน้าในกรอบ",
+    // turnLeft: "กรุณาหันหน้าไปทางซ้าย",
+    // turnRight: "กรุณาหันหน้าไปทางขวา",
+    // positionFace: "กรุณาวางใบหน้าในกรอบ",
 
     // Home Screen
     service: "บริการ",
