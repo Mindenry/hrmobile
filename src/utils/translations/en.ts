@@ -323,4 +323,37 @@ export default {
     lastNamePlaceholder: "Last Name",
     firstNameThaiPlaceholder: "ชื่อจริง",
     lastNameThaiPlaceholder: "นามสกุล",
+    expense: {
+        title: "My Expenses",
+        menu: "Expense",
+        newClaim: "New Claim",
+        amountLabel: "Amount (THB)",
+        category: "Category",
+        description: "Description",
+        descPlaceholder: "What is this expense for?",
+        receipt: "Receipt",
+        gallery: "Gallery",
+        camera: "Camera",
+        submitClaim: "Submit Claim",
+        submitSuccess: "Expense claim submitted successfully",
+        submitError: "Failed to submit expense claim",
+        missingFields: "Missing fields",
+        validationError: "Please fill in amount and description",
+        noDescription: "No description",
+        viewReceipt: "View Receipt",
+        noClaims: "No expenses yet",
+        cat: {
+            travel: "Travel",
+            food: "Food",
+            officeSupplies: "Office Supplies",
+            accommodation: "Accommodation",
+            other: "Other"
+        }
+    },
+    status: {
+        approved: "Approved",
+        rejected: "Rejected",
+        paid: "Paid",
+        pending: "Pending"
+    }
 };

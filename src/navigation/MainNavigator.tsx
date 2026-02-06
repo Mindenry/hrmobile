@@ -4,7 +4,6 @@ import { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { FaceScanScreen } from '../screens/attendance/FaceScanScreen';
 import { ClockInResultScreen } from '../screens/attendance/ClockInResultScreen';
-import { LocationCheckScreen } from '../screens/attendance/LocationCheckScreen';
 import { theme } from '../utils/theme';
 import { LeaveScreen } from '../screens/leave/LeaveScreen';
 import { LeaveRequestScreen } from '../screens/leave/LeaveRequestScreen';
@@ -19,6 +18,8 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { PayrollScreen } from '../screens/payroll/PayrollScreen';
 // import { AppointmentsScreen } from '../screens/appointment/AppointmentsScreen';
 // import { AppointmentDetailScreen } from '../screens/appointment/AppointmentDetailScreen';
+import { ExpenseScreen } from '../screens/expense/ExpenseScreen';
+import { CreateExpenseScreen } from '../screens/expense/CreateExpenseScreen';
 import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -104,14 +105,7 @@ export const MainNavigator = () => {
 
       {/* Hidden Screens */}
       {/* ... keep hidden screens as is ... */}
-      <Tab.Screen
-        name="LocationCheck"
-        component={LocationCheckScreen}
-        options={{
-          tabBarStyle: { display: 'none' },
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
+
       <Tab.Screen
         name="FaceScan"
         component={FaceScanScreen}
@@ -212,6 +206,22 @@ export const MainNavigator = () => {
           tabBarItemStyle: { display: 'none' }
         }}
       /> */}
+      <Tab.Screen
+        name="Expense"
+        component={ExpenseScreen}
+        options={{
+          tabBarStyle: { display: 'none' },
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="CreateExpense"
+        component={CreateExpenseScreen}
+        options={{
+          tabBarStyle: { display: 'none' },
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
     </Tab.Navigator>
   );
 };

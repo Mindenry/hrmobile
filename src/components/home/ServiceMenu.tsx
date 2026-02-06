@@ -11,7 +11,7 @@ import { useLanguage } from '../../utils/i18n';
 
 // ... imports
 
-type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline';
+type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline' | 'receipt-outline';
 
 export const ServiceMenu = () => {
   const navigation = useNavigation<any>();
@@ -22,11 +22,12 @@ export const ServiceMenu = () => {
     { id: 'ot', label: t('ot'), icon: 'time-outline', route: 'OT' },
     { id: 'attendance', label: t('attendance'), icon: 'bar-chart-outline', route: 'Attendance' },
     { id: 'payroll', label: t('payrollTitle'), icon: 'wallet-outline', route: 'Payroll' },
+    { id: 'expense', label: t('expense.menu'), icon: 'receipt-outline', route: 'Expense' },
   ];
 
   const handlePress = (route: string) => {
     // All routes that exist in navigation
-    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Payroll') {
+    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Payroll' || route === 'Expense') {
       navigation.navigate(route);
     }
   };

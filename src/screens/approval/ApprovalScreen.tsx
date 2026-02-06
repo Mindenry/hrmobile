@@ -9,11 +9,12 @@ import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { leaveApi, LeaveRequestWithUser } from '../../api/leave.api';
 import { otApi, OTRequestWithUser } from '../../api/ot.api';
+import { expenseApi } from '../../api/expense.api';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store/store';
 
 type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
-type RequestType = 'Leave' | 'OT' | 'Makeup';
+type RequestType = 'Leave' | 'OT' | 'Makeup' | 'Expense';
 type TabType = 'myRequests' | 'forApproval';
 
 interface RequestItem {
@@ -41,6 +42,7 @@ const filterTypeOptions = [
   { key: 'allType', value: 'All' },
   { key: 'leave', value: 'Leave' },
   { key: 'ot', value: 'OT' },
+  { key: 'expense', value: 'Expense' },
 ];
 
 export const ApprovalScreen = () => {
@@ -121,6 +123,7 @@ export const ApprovalScreen = () => {
     try {
       const leaveAll = await leaveApi.getAllPending();
       const otAll = await otApi.getAllPendingOT();
+      const expenseAll = await expenseApi.getAllPending();
 
       const allPending: RequestItem[] = [
         ...leaveAll.map(item => ({
@@ -147,7 +150,19 @@ export const ApprovalScreen = () => {
           reason: item.reason,
           submittedAt: item.submittedAt || item.date,
           employeeName: item.employeeName,
-          department: item.department,
+        })),
+        ...expenseAll.map(item => ({
+          id: item.id.toString(),
+          type: 'Expense' as RequestType,
+          typeTh: 'เบิกจ่าย',
+          applicationType: 'Expense Claim',
+          startDate: item.date,
+          endDate: item.date,
+          status: item.status as ApprovalStatus,
+          reason: `${item.category}: ${item.description} (${item.amount} THB)`,
+          submittedAt: item.date, // or createdAt
+          employeeName: item.user ? `${item.user.firstName} ${item.user.lastName}` : 'Unknown',
+          department: item.user?.department || 'Unknown',
         })),
       ];
 
@@ -242,6 +257,7 @@ export const ApprovalScreen = () => {
       case 'Leave': return 'document-text-outline';
       case 'OT': return 'time-outline';
       case 'Makeup': return 'calendar-outline';
+      case 'Expense': return 'receipt-outline';
       default: return 'document-outline';
     }
   };
@@ -252,11 +268,22 @@ export const ApprovalScreen = () => {
 
     setIsApproving(true);
     try {
-      let result;
+      let result: any = { success: false };
       if (selectedItem.type === 'Leave') {
         result = await leaveApi.approveRequest(selectedItem.id);
-      } else {
+      } else if (selectedItem.type === 'OT') {
         result = await otApi.approveOT(selectedItem.id);
+      } else if (selectedItem.type === 'Expense') {
+        result = await expenseApi.updateStatus(selectedItem.id, 'APPROVED');
+        // Add manual success check if generic updateStatus doesn't match standard result format, 
+        // but assuming it returns the object, we might need to wrap it.
+        // Actually expenseApi.updateStatus returns the object, not {success: true}
+        // So we might need to fix this logic below.
+        if (result && result.status === 'APPROVED') {
+             result = { success: true };
+        } else {
+             result = { success: false, message: 'Failed to approve expense' };
+        }
       }
 
       if (result.success) {
@@ -287,11 +314,18 @@ export const ApprovalScreen = () => {
           onPress: async () => {
             setIsApproving(true);
             try {
-              let result;
+              let result: any = { success: false };
               if (selectedItem.type === 'Leave') {
                 result = await leaveApi.rejectRequest(selectedItem.id);
-              } else {
+              } else if (selectedItem.type === 'OT') {
                 result = await otApi.rejectOT(selectedItem.id);
+              } else if (selectedItem.type === 'Expense') {
+                result = await expenseApi.updateStatus(selectedItem.id, 'REJECTED');
+                 if (result && result.status === 'REJECTED') {
+                     result = { success: true };
+                } else {
+                     result = { success: false, message: 'Failed to reject expense' };
+                }
               }
 
               if (result.success) {
@@ -326,7 +360,7 @@ export const ApprovalScreen = () => {
         </View>
         <View style={styles.cardContent}>
           <Text variant="labelLarge" style={styles.cardTitle}>
-            {item.type === 'Leave' ? t('leave') : item.type === 'OT' ? t('ot') : item.typeTh}
+            {item.type === 'Leave' ? t('leave') : item.type === 'OT' ? t('ot') : item.type === 'Expense' ? 'Expense' : item.typeTh}
           </Text>
           {/* Show employee name if viewing For Approval tab */}
           {activeTab === 'forApproval' && item.employeeName && (
@@ -539,7 +573,9 @@ export const ApprovalScreen = () => {
                     ? t('leave')
                     : selectedItem.type === 'OT'
                       ? t('ot')
-                      : selectedItem.typeTh}
+                      : selectedItem.type === 'Expense'
+                        ? 'Expense Claim'
+                        : selectedItem.typeTh}
                 </Text>
               </View>
               <View style={styles.detailRow}>

@@ -27,6 +27,8 @@ export type MainTabParamList = {
   Appointments: undefined;
   AppointmentDetail: { id: number };
   CreateAppointment: undefined;
+  Expense: undefined;
+  CreateExpense: undefined;
 };
 
 export type RootStackParamList = {

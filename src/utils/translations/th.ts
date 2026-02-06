@@ -323,4 +323,37 @@ export default {
     lastNamePlaceholder: "นามสกุล",
     firstNameThaiPlaceholder: "ชื่อจริง",
     lastNameThaiPlaceholder: "นามสกุล",
+    expense: {
+        title: "ค่าใช้จ่ายของฉัน",
+        menu: "ค่าใช้จ่าย",
+        newClaim: "เบิกค่าใช้จ่ายใหม่",
+        amountLabel: "จำนวนเงิน (บาท)",
+        category: "หมวดหมู่",
+        description: "รายละเอียด",
+        descPlaceholder: "ค่าใช้จ่ายนี้สำหรับอะไร?",
+        receipt: "ใบเสร็จ",
+        gallery: "อัลบั้มรูป",
+        camera: "กล้อง",
+        submitClaim: "ส่งรายการเบิก",
+        submitSuccess: "ส่งรายการเบิกค่าใช้จ่ายสำเร็จ",
+        submitError: "ไม่สามารถส่งรายการเบิกค่าใช้จ่ายได้",
+        missingFields: "ข้อมูลไม่ครบถ้วน",
+        validationError: "กรุณากรอกจำนวนเงินและรายละเอียด",
+        noDescription: "ไม่มีรายละเอียด",
+        viewReceipt: "ดูใบเสร็จ",
+        noClaims: "ไม่พบรายการค่าใช้จ่าย",
+        cat: {
+            travel: "การเดินทาง",
+            food: "อาหาร",
+            officeSupplies: "อุปกรณ์สำนักงาน",
+            accommodation: "ที่พัก",
+            other: "อื่นๆ"
+        }
+    },
+    status: {
+        approved: "อนุมัติ",
+        rejected: "ไม่อนุมัติ",
+        paid: "จ่ายแล้ว",
+        pending: "รออนุมัติ"
+    }
 };
