@@ -80,28 +80,10 @@ export const NotificationScreen = () => {
           navigation.navigate('OT');
           break;
         case 'info':
-          // Check if it's a payslip notification
-          if (item.title && (item.title.includes('สลิปเงินเดือน') || item.title.includes('payslip'))) {
-            // @ts-ignore
-            navigation.navigate('Payroll');
-          } else {
-            // For other info notifications, just mark as read
-            break;
-          }
+          // For info notifications, just mark as read
           break;
         default:
-          // For other types, check title for payslip
-          if (item.title && (item.title.includes('สลิปเงินเดือน') || item.title.includes('payslip'))) {
-            // @ts-ignore
-            navigation.navigate('Payroll');
-          }
           break;
-      }
-    } else {
-      // If no relatedId but title suggests payslip, navigate to payroll
-      if (item.title && (item.title.includes('สลิปเงินเดือน') || item.title.includes('payslip'))) {
-        // @ts-ignore
-        navigation.navigate('Payroll');
       }
     }
   };

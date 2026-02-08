@@ -173,8 +173,6 @@ export default {
     alertReason: "กรุณาระบุเหตุผล",
     otRequestSuccess: "ส่งคำขอ OT สำเร็จ",
 
-    // Payroll
-    payrollTitle: "สลิปเงินเดือนของฉัน",
     selectDocType: "เลือกประเภทเอกสาร",
     payslip: "สลิปเงินเดือน",
     taxCert: "หนังสือรับรองภาษี",

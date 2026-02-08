@@ -15,7 +15,6 @@ import { AttendanceScreen } from '../screens/attendance/AttendanceScreen';
 import { ApprovalScreen } from '../screens/approval/ApprovalScreen';
 import { NotificationScreen } from '../screens/notification/NotificationScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { PayrollScreen } from '../screens/payroll/PayrollScreen';
 // import { AppointmentsScreen } from '../screens/appointment/AppointmentsScreen';
 // import { AppointmentDetailScreen } from '../screens/appointment/AppointmentDetailScreen';
 import { ExpenseScreen } from '../screens/expense/ExpenseScreen';
@@ -171,13 +170,6 @@ export const MainNavigator = () => {
       <Tab.Screen
         name="Attendance"
         component={AttendanceScreen}
-        options={{
-          tabBarItemStyle: { display: 'none' }
-        }}
-      />
-      <Tab.Screen
-        name="Payroll"
-        component={PayrollScreen}
         options={{
           tabBarItemStyle: { display: 'none' }
         }}

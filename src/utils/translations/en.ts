@@ -173,8 +173,6 @@ export default {
     alertReason: "Please provide a reason",
     otRequestSuccess: "OT request submitted successfully",
 
-    // Payroll
-    payrollTitle: "My Payroll",
     selectDocType: "Select Document Type",
     payslip: "Payslip",
     taxCert: "Tax Certificate",

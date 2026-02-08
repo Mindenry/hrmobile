@@ -23,7 +23,6 @@ export type MainTabParamList = {
   Approval: undefined;
   Notification: undefined;
   Profile: undefined;
-  Payroll: undefined;
   Appointments: undefined;
   AppointmentDetail: { id: number };
   CreateAppointment: undefined;

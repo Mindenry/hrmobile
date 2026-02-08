@@ -21,13 +21,12 @@ export const ServiceMenu = () => {
     { id: 'leave', label: t('leave'), icon: 'document-text-outline', route: 'Leave' },
     { id: 'ot', label: t('ot'), icon: 'time-outline', route: 'OT' },
     { id: 'attendance', label: t('attendance'), icon: 'bar-chart-outline', route: 'Attendance' },
-    { id: 'payroll', label: t('payrollTitle'), icon: 'wallet-outline', route: 'Payroll' },
     { id: 'expense', label: t('expense.menu'), icon: 'receipt-outline', route: 'Expense' },
   ];
 
   const handlePress = (route: string) => {
     // All routes that exist in navigation
-    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Payroll' || route === 'Expense') {
+    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Expense') {
       navigation.navigate(route);
     }
   };
