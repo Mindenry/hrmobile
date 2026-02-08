@@ -1,5 +1,15 @@
 import client from '../services/api/client';
 
+export interface ExpenseLineItem {
+  id?: number;
+  itemName: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  category: string;
+  description?: string;
+}
+
 export interface Expense {
   id: number;
   amount: number;
@@ -10,6 +20,7 @@ export interface Expense {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
   rejectionReason?: string;
   userId: number;
+  lineItems?: ExpenseLineItem[];
   user?: {
     id: number;
     firstName: string;
@@ -53,7 +64,16 @@ export const expenseApi = {
   },
 
   scanReceipt: async (formData: FormData) => {
-    const response = await client.post('/ocr/scan-receipt', formData, {
+    const response = await client.post<{
+      success: boolean;
+      amount: number;
+      date: string | null;
+      merchantName: string | null;
+      text: string;
+      confidence: number;
+      warnings: string[];
+      lineItems: ExpenseLineItem[];
+    }>('/ocr/scan-receipt', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

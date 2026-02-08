@@ -6,7 +6,7 @@ import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { expenseApi } from '../../api/expense.api';
+import { expenseApi, ExpenseLineItem } from '../../api/expense.api';
 import { useLanguage } from '../../utils/i18n';
 
 // Categories matching backend/web
@@ -29,7 +29,7 @@ export const CreateExpenseScreen = () => {
     const [category, setCategory] = useState(CATEGORIES[0].value);
     const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-
+    const [lineItems, setLineItems] = useState<ExpenseLineItem[]>([]);
     const [isScanning, setIsScanning] = useState(false);
 
     const handleScan = async () => {
@@ -85,17 +85,80 @@ export const CreateExpenseScreen = () => {
                 // Call OCR API
                 try {
                     const ocrResult = await expenseApi.scanReceipt(formData);
+                    console.log('=== OCR Result ===');
+                    console.log('Success:', ocrResult.success);
+                    console.log('Amount:', ocrResult.amount);
+                    console.log('Merchant Name:', ocrResult.merchantName);
+                    console.log('Line Items:', ocrResult.lineItems);
+                    console.log('Line Items Count:', ocrResult.lineItems?.length || 0);
+                    console.log('Full Result:', JSON.stringify(ocrResult, null, 2));
+                    
                     if (ocrResult.success) {
-                        if (ocrResult.amount > 0) {
-                            setAmount(ocrResult.amount.toString());
-                            Alert.alert("OCR Success", `Detected amount: ${ocrResult.amount.toLocaleString()} THB`);
+                        // ตั้งค่ารายการสินค้า
+                        if (ocrResult.lineItems && ocrResult.lineItems.length > 0) {
+                            console.log(`✅ Found ${ocrResult.lineItems.length} line items!`);
+                            setLineItems(ocrResult.lineItems);
+                            
+                            // คำนวณยอดรวมจากรายการสินค้า
+                            const totalAmount = ocrResult.lineItems.reduce((sum, item) => sum + item.amount, 0);
+                            setAmount(totalAmount.toFixed(2));
+                            
+                            // ตั้งค่า category จากรายการแรก (หรือ majority)
+                            const categories = ocrResult.lineItems.map(item => item.category);
+                            const mostCommonCategory = categories.reduce((a, b, i, arr) => 
+                                arr.filter(v => v === a).length >= arr.filter(v => v === b).length ? a : b
+                            );
+                            setCategory(mostCommonCategory);
+                            
+                            // ตั้งค่า description จากรายการสินค้า
+                            const itemsDescription = ocrResult.lineItems
+                                .map(item => `${item.itemName} x${item.quantity}`)
+                                .join(', ');
+                            setDescription(itemsDescription);
+                            
+                            Alert.alert(
+                                "✅ OCR สำเร็จ", 
+                                `พบ ${ocrResult.lineItems.length} รายการ\nยอดรวม: ${totalAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท\n\nกรุณาตรวจสอบและแก้ไขรายการก่อนส่ง`,
+                                [{ text: "ตกลง" }]
+                            );
                         } else {
-                            Alert.alert("OCR Info", "Could not detect amount automatically.");
+                            // ไม่มี lineItems แต่มี amount
+                            console.log('⚠️ No line items found, but amount exists');
+                            if (ocrResult.amount > 0) {
+                                setAmount(ocrResult.amount.toString());
+                                
+                                // ตั้งค่า description จาก merchant name
+                                if (ocrResult.merchantName) {
+                                    setDescription(ocrResult.merchantName);
+                                }
+                                
+                                Alert.alert(
+                                    "⚠️ OCR บางส่วน", 
+                                    `พบยอดรวม: ${ocrResult.amount.toLocaleString('th-TH')} บาท\nแต่ไม่พบรายการสินค้า\n\nกรุณากรอกรายละเอียดเพิ่มเติม\n\n(ตรวจสอบ backend logs เพื่อดูว่าทำไมไม่ดึงรายการได้)`,
+                                    [{ text: "ตกลง" }]
+                                );
+                            } else {
+                                Alert.alert(
+                                    "❌ OCR ไม่สำเร็จ", 
+                                    "ไม่สามารถดึงข้อมูลอัตโนมัติได้\nกรุณากรอกข้อมูลด้วยตนเอง",
+                                    [{ text: "ตกลง" }]
+                                );
+                            }
                         }
+                    } else {
+                        Alert.alert(
+                            "❌ OCR ไม่สำเร็จ", 
+                            "ไม่สามารถอ่านใบเสร็จได้\nกรุณาลองใหม่อีกครั้งหรือกรอกข้อมูลด้วยตนเอง",
+                            [{ text: "ตกลง" }]
+                        );
                     }
-                } catch (err) {
+                } catch (err: any) {
                     console.error("OCR Failed:", err);
-                    Alert.alert("OCR Failed", "Could not process receipt image.");
+                    Alert.alert(
+                        "❌ OCR ผิดพลาด", 
+                        `ไม่สามารถประมวลผลรูปภาพได้\n${err?.message || 'กรุณาลองใหม่อีกครั้ง'}`,
+                        [{ text: "ตกลง" }]
+                    );
                 } finally {
                     setIsScanning(false);
                 }
@@ -138,8 +201,8 @@ export const CreateExpenseScreen = () => {
     };
 
     const handleSubmit = async () => {
-        if (!amount || !description) {
-            Alert.alert(t('expense.missingFields'), t('expense.validationError'));
+        if (!amount) {
+            Alert.alert(t('expense.missingFields'), 'กรุณากรอกจำนวนเงิน');
             return;
         }
 
@@ -148,8 +211,13 @@ export const CreateExpenseScreen = () => {
             const formData = new FormData();
             formData.append('amount', amount);
             formData.append('category', category);
-            formData.append('description', description);
+            formData.append('description', description || '');
             formData.append('date', new Date().toISOString());
+
+            // เพิ่มรายการสินค้า
+            if (lineItems.length > 0) {
+                formData.append('lineItems', JSON.stringify(lineItems));
+            }
 
             if (image) {
                 const uri = Platform.OS === 'ios' ? image.uri.replace('file://', '') : image.uri;
@@ -170,6 +238,26 @@ export const CreateExpenseScreen = () => {
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const updateLineItem = (index: number, field: keyof ExpenseLineItem, value: any) => {
+        const updated = [...lineItems];
+        updated[index] = { ...updated[index], [field]: value };
+        // ถ้าแก้ไข amount, quantity, หรือ unitPrice ให้คำนวณใหม่
+        if (field === 'quantity' || field === 'unitPrice') {
+            updated[index].amount = updated[index].quantity * updated[index].unitPrice;
+        }
+        setLineItems(updated);
+        // อัพเดทยอดรวม
+        const total = updated.reduce((sum, item) => sum + item.amount, 0);
+        setAmount(total.toFixed(2));
+    };
+
+    const removeLineItem = (index: number) => {
+        const updated = lineItems.filter((_, i) => i !== index);
+        setLineItems(updated);
+        const total = updated.reduce((sum, item) => sum + item.amount, 0);
+        setAmount(total.toFixed(2));
     };
 
     return (
@@ -227,6 +315,124 @@ export const CreateExpenseScreen = () => {
                         onChangeText={setDescription}
                     />
                 </View>
+
+                {lineItems.length > 0 ? (
+                    <View style={styles.formGroup}>
+                        <View style={styles.lineItemsHeader}>
+                            <View>
+                                <Text variant="labelMedium" style={styles.label}>
+                                    📋 รายการสินค้า ({lineItems.length} รายการ)
+                                </Text>
+                                <Text variant="bodySmall" style={styles.lineItemsSubtitle}>
+                                    ยอดรวม: {lineItems.reduce((sum, item) => sum + item.amount, 0).toFixed(2)} ฿
+                                </Text>
+                            </View>
+                            <TouchableOpacity 
+                                onPress={() => {
+                                    Alert.alert(
+                                        'ยืนยัน',
+                                        'ต้องการลบรายการทั้งหมดหรือไม่?',
+                                        [
+                                            { text: 'ยกเลิก', style: 'cancel' },
+                                            { 
+                                                text: 'ลบทั้งหมด', 
+                                                style: 'destructive',
+                                                onPress: () => {
+                                                    setLineItems([]);
+                                                    setAmount('');
+                                                }
+                                            }
+                                        ]
+                                    );
+                                }}
+                                style={styles.clearButtonContainer}
+                            >
+                                <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                                <Text variant="bodySmall" style={styles.clearButton}>ล้าง</Text>
+                            </TouchableOpacity>
+                        </View>
+                        <ScrollView 
+                            style={styles.lineItemsContainer} 
+                            nestedScrollEnabled
+                            showsVerticalScrollIndicator={true}
+                        >
+                            {lineItems.map((item, index) => (
+                                <View key={index} style={styles.lineItemCard}>
+                                    <View style={styles.lineItemHeader}>
+                                        <Text variant="bodyMedium" style={styles.lineItemName} numberOfLines={2}>
+                                            {item.itemName}
+                                        </Text>
+                                        <TouchableOpacity onPress={() => removeLineItem(index)}>
+                                            <Ionicons name="close-circle" size={20} color="#EF4444" />
+                                        </TouchableOpacity>
+                                    </View>
+                                    
+                                    <View style={styles.lineItemRow}>
+                                        <View style={styles.lineItemField}>
+                                            <Text variant="bodySmall" style={styles.fieldLabel}>จำนวน</Text>
+                                            <TextInput
+                                                style={styles.lineItemInput}
+                                                value={item.quantity.toString()}
+                                                keyboardType="numeric"
+                                                onChangeText={(val) => updateLineItem(index, 'quantity', parseFloat(val) || 1)}
+                                            />
+                                        </View>
+                                        <View style={styles.lineItemField}>
+                                            <Text variant="bodySmall" style={styles.fieldLabel}>ราคาต่อหน่วย</Text>
+                                            <TextInput
+                                                style={styles.lineItemInput}
+                                                value={item.unitPrice.toFixed(2)}
+                                                keyboardType="numeric"
+                                                onChangeText={(val) => updateLineItem(index, 'unitPrice', parseFloat(val) || 0)}
+                                            />
+                                        </View>
+                                        <View style={styles.lineItemField}>
+                                            <Text variant="bodySmall" style={styles.fieldLabel}>รวม</Text>
+                                            <Text variant="bodyMedium" style={styles.lineItemAmount}>
+                                                {item.amount.toFixed(2)} ฿
+                                            </Text>
+                                        </View>
+                                    </View>
+                                    
+                                    <View style={styles.lineItemRow}>
+                                        <View style={styles.lineItemField}>
+                                            <Text variant="bodySmall" style={styles.fieldLabel}>หมวดหมู่</Text>
+                                            <View style={styles.categoryChips}>
+                                                {CATEGORIES.map((cat) => (
+                                                    <TouchableOpacity
+                                                        key={cat.value}
+                                                        style={[
+                                                            styles.categoryChipSmall,
+                                                            item.category === cat.value && styles.categoryChipSmallActive
+                                                        ]}
+                                                        onPress={() => updateLineItem(index, 'category', cat.value)}
+                                                    >
+                                                        <Text 
+                                                            variant="bodySmall" 
+                                                            style={item.category === cat.value ? styles.categoryTextSmallActive : styles.categoryTextSmall}
+                                                        >
+                                                            {cat.label}
+                                                        </Text>
+                                                    </TouchableOpacity>
+                                                ))}
+                                            </View>
+                                        </View>
+                                    </View>
+                                </View>
+                            ))}
+                        </ScrollView>
+                    </View>
+                ) : (
+                    <View style={styles.formGroup}>
+                        <View style={styles.noLineItemsContainer}>
+                            <Ionicons name="information-circle-outline" size={24} color="#6B7280" />
+                            <Text variant="bodySmall" style={styles.noLineItemsText}>
+                                ไม่พบรายการสินค้า{'\n'}
+                                ระบบจะแสดงรายการที่นี่เมื่อ OCR ดึงข้อมูลได้
+                            </Text>
+                        </View>
+                    </View>
+                )}
 
                 <View style={styles.formGroup}>
                     <Text variant="labelMedium" style={styles.label}>{t('expense.receipt')}</Text>
@@ -414,5 +620,129 @@ const styles = StyleSheet.create({
     scanButtonText: {
         color: 'white',
         fontWeight: '600',
+    },
+    lineItemsHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: 12,
+        paddingBottom: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#E5E7EB',
+    },
+    lineItemsSubtitle: {
+        color: '#6B7280',
+        marginTop: 4,
+        fontWeight: '600',
+    },
+    clearButtonContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        padding: 6,
+        borderRadius: 6,
+        backgroundColor: '#FEF2F2',
+    },
+    clearButton: {
+        color: '#EF4444',
+        fontWeight: '600',
+        fontSize: 12,
+    },
+    lineItemsContainer: {
+        maxHeight: 450,
+        marginTop: 8,
+    },
+    lineItemCard: {
+        backgroundColor: 'white',
+        borderRadius: 12,
+        padding: 14,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
+        elevation: 2,
+    },
+    lineItemHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: 12,
+    },
+    lineItemName: {
+        flex: 1,
+        fontWeight: '600',
+        color: '#1F2937',
+        marginRight: 8,
+    },
+    lineItemRow: {
+        flexDirection: 'row',
+        marginBottom: 8,
+        gap: 8,
+    },
+    lineItemField: {
+        flex: 1,
+    },
+    fieldLabel: {
+        color: '#6B7280',
+        marginBottom: 4,
+        fontSize: 12,
+    },
+    lineItemInput: {
+        backgroundColor: '#F9FAFB',
+        borderRadius: 6,
+        padding: 8,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        fontSize: 14,
+    },
+    lineItemAmount: {
+        fontWeight: '600',
+        color: theme.colors.primary,
+        paddingTop: 8,
+    },
+    categoryChips: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginTop: 4,
+    },
+    categoryChipSmall: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        backgroundColor: '#F3F4F6',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+    },
+    categoryChipSmallActive: {
+        backgroundColor: theme.colors.primary,
+        borderColor: theme.colors.primary,
+    },
+    categoryTextSmall: {
+        color: '#6B7280',
+        fontSize: 11,
+    },
+    categoryTextSmallActive: {
+        color: 'white',
+        fontSize: 11,
+        fontWeight: '600',
+    },
+    noLineItemsContainer: {
+        backgroundColor: '#F9FAFB',
+        borderRadius: 12,
+        padding: 20,
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderStyle: 'dashed',
+    },
+    noLineItemsText: {
+        color: '#6B7280',
+        textAlign: 'center',
+        marginTop: 8,
+        lineHeight: 20,
     },
 });
