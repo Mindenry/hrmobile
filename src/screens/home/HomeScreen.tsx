@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
@@ -12,6 +12,7 @@ import { ServiceMenu } from '../../components/home/ServiceMenu';
 // import { AppointmentWidget } from '../../components/home/AppointmentWidget';
 import { NewsWidget } from '../../components/home/NewsWidget';
 import { notificationService } from '../../services/notificationService';
+import { offlineClockQueue } from '../../services/offlineQueue';
 
 export const HomeScreen = () => {
   const insets = useSafeAreaInsets();
@@ -19,6 +20,25 @@ export const HomeScreen = () => {
   const { user } = useAppSelector(state => state.auth);
   const { items: notifications } = useAppSelector(state => state.notification);
   const lastCheckedTime = useRef<Date | null>(null);
+  const [pendingSync, setPendingSync] = useState(0);
+
+  // แสดงจำนวนรายการที่รอส่ง (เช็คอินตอนเน็ตขาด)
+  useFocusEffect(
+    React.useCallback(() => {
+      let active = true;
+      const refresh = async () => {
+        await offlineClockQueue.replay().catch(() => undefined);
+        const count = await offlineClockQueue.count();
+        if (active) setPendingSync(count);
+      };
+      refresh();
+      const timer = setInterval(refresh, 20000);
+      return () => {
+        active = false;
+        clearInterval(timer);
+      };
+    }, [])
+  );
 
   // Refresh user data when screen is focused
   useFocusEffect(
@@ -122,6 +142,13 @@ export const HomeScreen = () => {
       >
         <HomeHeader insetsTop={insets.top} />
         <View style={styles.content}>
+          {pendingSync > 0 && (
+            <View style={styles.syncBanner}>
+              <Text style={styles.syncText}>
+                มี {pendingSync} รายการลงเวลารอส่ง — ระบบจะส่งให้อัตโนมัติเมื่อออนไลน์
+              </Text>
+            </View>
+          )}
           <ClockInCard />
           <ServiceMenu />
           {/* <AppointmentWidget /> */}
@@ -136,6 +163,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA',
+  },
+  syncBanner: {
+    backgroundColor: '#FFF4E5',
+    borderColor: '#F5C48B',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  syncText: {
+    fontFamily: 'Sarabun-Regular',
+    fontSize: 12,
+    color: '#8A5A00',
   },
   scrollContent: {
     flexGrow: 1,

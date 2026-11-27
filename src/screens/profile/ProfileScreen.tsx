@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
@@ -26,6 +26,7 @@ interface MenuItemType {
 
 export const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(state => state.auth);
   const { t, locale, changeLanguage } = useLanguage();
@@ -280,6 +281,12 @@ export const ProfileScreen = () => {
       label: t('personalInfo'),
       labelTH: 'ข้อมูลส่วนตัว', // Removing this as we use t() now
       onPress: () => setShowPersonalInfo(true),
+    },
+    {
+      icon: 'document-text-outline',
+      label: t('payslip'),
+      labelTH: 'สลิปเงินเดือน',
+      onPress: () => (navigation as any).navigate('Payslip'),
     },
     {
       icon: 'lock-closed-outline',

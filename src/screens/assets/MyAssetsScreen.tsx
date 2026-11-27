@@ -10,9 +10,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { useNavigation } from '@react-navigation/native';
-import api from '../../services/api';
+import client from '../../services/api/client';
 
 interface Asset {
   id: number;
@@ -38,7 +38,7 @@ const statusColors: Record<string, { bg: string; text: string }> = {
 };
 
 export default function MyAssetsScreen() {
-  const { t } = useTranslation();
+  const { t } = useLanguage();
   const navigation = useNavigation();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +50,7 @@ export default function MyAssetsScreen() {
 
   const fetchAssets = async () => {
     try {
-      const response = await api.get('/assets/my');
+      const response = await client.get('/assets/my');
       setAssets(response.data);
     } catch (error) {
       console.error('Error fetching assets:', error);

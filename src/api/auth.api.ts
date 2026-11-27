@@ -23,6 +23,7 @@ export const authApi = {
         success: true,
         user: user,
         token: response.data.token,
+        refreshToken: response.data.refreshToken,
       };
     } catch (error: any) {
       return {

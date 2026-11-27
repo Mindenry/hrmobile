@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import * as Location from 'expo-location';
+import { getBestLocation } from '../utils/location';
 
 export const useLocation = () => {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
@@ -8,24 +9,22 @@ export const useLocation = () => {
   const [loadingAddress, setLoadingAddress] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setErrorMsg('Permission to access location was denied');
-        return;
-      }
+    let cancelled = false;
 
-      let location = await Location.getCurrentPositionAsync({});
-      setLocation(location);
-      
-      // Real reverse geocoding
-      if (location) {
+    (async () => {
+      try {
+        const current = await getBestLocation();
+        if (cancelled) return;
+        setLocation(current);
+
         setLoadingAddress(true);
         try {
           const geocode = await Location.reverseGeocodeAsync({
-            latitude: location.coords.latitude,
-            longitude: location.coords.longitude
+            latitude: current.coords.latitude,
+            longitude: current.coords.longitude
           });
+
+          if (cancelled) return;
 
           if (geocode.length > 0) {
             const place = geocode[0];
@@ -36,18 +35,26 @@ export const useLocation = () => {
               place.region,
               place.postalCode
             ].filter(Boolean);
-            
+
             setAddress(addressParts.join(', '));
           } else {
             setAddress('Unknown Location');
           }
         } catch (error) {
-          setAddress('Could not fetch address');
+          if (!cancelled) setAddress('Could not fetch address');
         } finally {
-          setLoadingAddress(false);
+          if (!cancelled) setLoadingAddress(false);
         }
+      } catch (error: any) {
+        if (cancelled) return;
+        setErrorMsg(error?.message || 'Unable to determine current location');
+        setLoadingAddress(false);
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return { location, error: errorMsg, address, loadingAddress };

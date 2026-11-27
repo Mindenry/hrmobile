@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { attendanceApi, AttendanceRecord } from '../../api/attendance.api';
+import { offlineClockQueue } from '../../services/offlineQueue';
 
 export interface AttendanceState {
   today: AttendanceRecord | null;
@@ -70,6 +71,13 @@ export const clockIn = createAsyncThunk(
       if (response.success) {
         return { data: response.data, location };
       }
+
+      // เน็ตขาด → เก็บเข้าคิวแล้วถือว่าสำเร็จในเครื่อง
+      if (response.offline) {
+        await offlineClockQueue.add('CLOCK_IN', location);
+        return { data: undefined, location, queued: true };
+      }
+
       return rejectWithValue({
         message: response.message,
         code: response.code,
@@ -93,6 +101,13 @@ export const clockOut = createAsyncThunk(
       if (response.success) {
         return response.data;
       }
+
+      // เน็ตขาด → เก็บเข้าคิวแล้วถือว่าสำเร็จในเครื่อง
+      if (response.offline) {
+        await offlineClockQueue.add('CLOCK_OUT', location);
+        return { queued: true } as any;
+      }
+
       return rejectWithValue({
         message: response.message,
         code: response.code,

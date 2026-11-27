@@ -28,6 +28,7 @@ export type MainTabParamList = {
   CreateAppointment: undefined;
   Expense: undefined;
   CreateExpense: undefined;
+  Payslip: undefined;
 };
 
 export type RootStackParamList = {

@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: theme.colors.custom.neutral[300],
+    borderColor: theme.colors.custom.greyscale[300],
     marginRight: 8,
     justifyContent: 'center',
     alignItems: 'center',

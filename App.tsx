@@ -4,7 +4,7 @@ import { StyleSheet, View, ActivityIndicator, Platform } from 'react-native';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { NavigationContainer } from '@react-navigation/native';
 import { Provider as ReduxProvider } from 'react-redux';
-import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import {
   useFonts,
   Sarabun_300Light,
@@ -19,18 +19,26 @@ import { store, persistor } from './src/store/store';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { notificationService } from './src/services/notificationService';
 import { LanguageProvider } from './src/contexts/LanguageContext';
+import { offlineClockQueue } from './src/services/offlineQueue';
 
 // Deep linking removed - using email-based invitation system instead
 
 export default function App() {
-  const notificationListener = useRef<Notifications.Subscription | null>(null);
-  const responseListener = useRef<Notifications.Subscription | null>(null);
+  const notificationListener = useRef<{ remove: () => void } | null>(null);
+  const responseListener = useRef<{ remove: () => void } | null>(null);
 
   useEffect(() => {
     // Only setup notifications on native platforms
     if (Platform.OS === 'web') {
       return;
     }
+
+    // Expo Go ไม่รองรับ remote push แล้ว (SDK 53+) — ข้ามไปเลยเพื่อไม่ให้ขึ้น LogBox error
+    if (Constants.executionEnvironment === 'storeClient') {
+      return;
+    }
+
+    const Notifications = require('expo-notifications');
 
     // Request notification permissions immediately
     notificationService.requestPermissions().then(granted => {
@@ -45,6 +53,8 @@ export default function App() {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
         shouldShowAlert: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
         shouldPlaySound: true,
         shouldSetBadge: true,
       }),
@@ -77,6 +87,18 @@ export default function App() {
     'Sarabun-Medium': Sarabun_500Medium,
     'Sarabun-Bold': Sarabun_700Bold,
   });
+
+  // ส่งคิวเช็คอินที่ค้างตอนเน็ตขาดซ้ำทุก 60 วินาที และเมื่อกลับมาเปิดแอป
+  useEffect(() => {
+    const flush = () => {
+      offlineClockQueue.replay().catch(() => undefined);
+    };
+
+    flush();
+    const timer = setInterval(flush, 60000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   // Deep linking removed - using email-based invitation system
 

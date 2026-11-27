@@ -22,6 +22,7 @@ export interface ClockInResponse {
   code?: string;
   distance?: number;
   maxRadius?: number;
+  offline?: boolean;
 }
 
 export const attendanceApi = {
@@ -42,6 +43,15 @@ export const attendanceApi = {
           code: error.response.data.code,
           distance: error.response?.data?.distance,
           maxRadius: error.response?.data?.maxRadius
+        };
+      }
+      // ネтขาด → บอกให้ caller เก็บเข้าคิวออฟไลน์
+      if (!error?.response) {
+        return {
+          success: false,
+          message: 'ออฟไลน์อยู่ — บันทึกไว้และจะส่งให้เมื่อกลับมาออนไลน์',
+          code: 'OFFLINE',
+          offline: true,
         };
       }
       // 否则使用统一的错误处理
@@ -71,6 +81,15 @@ export const attendanceApi = {
           code: error.response.data.code,
           distance: error.response?.data?.distance,
           maxRadius: error.response?.data?.maxRadius
+        };
+      }
+      // ネтขาด → ให้ caller เก็บเข้าคิวออฟไลน์
+      if (!error?.response) {
+        return {
+          success: false,
+          message: 'ออฟไลน์อยู่ — บันทึกไว้และจะส่งให้เมื่อกลับมาออนไลน์',
+          code: 'OFFLINE',
+          offline: true,
         };
       }
       // 否则使用统一的错误处理

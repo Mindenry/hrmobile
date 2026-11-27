@@ -7,8 +7,19 @@ import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { expenseApi, Expense } from '../../api/expense.api';
 import { useLanguage } from '../../utils/i18n';
-// @ts-ignore
-import { BASE_URL } from '../../services/api/client'; 
+import { API_URL } from '../../config';
+
+// ไฟล์แนบถูกเสิร์ฟจาก root ของ backend (ไม่ใช่ /api)
+const FILE_BASE_URL = API_URL.replace(/\/api\/?$/, '');
+
+// backend เก็บ category เป็น code (OFFICE_SUPPLIES) แต่ key ใน translations เป็น camelCase
+const EXPENSE_CATEGORY_KEYS: Record<string, string> = {
+  TRAVEL: 'travel',
+  FOOD: 'food',
+  OFFICE_SUPPLIES: 'officeSupplies',
+  ACCOMMODATION: 'accommodation',
+  OTHER: 'other',
+};
 
 // Helper for status colors
 const getStatusColor = (status: string) => {
@@ -78,7 +89,7 @@ export const ExpenseScreen = () => {
       
       <View style={styles.cardBody}>
         <Text variant="labelMedium" style={{ marginBottom: 4 }}>
-            {t(`expense.cat.${item.category.toLowerCase().replace('_', '')}`) || item.category}
+            {t(`expense.cat.${EXPENSE_CATEGORY_KEYS[item.category] ?? 'other'}`)}
         </Text>
         <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
             {item.description || t('expense.noDescription')}
@@ -144,7 +155,7 @@ export const ExpenseScreen = () => {
             </TouchableOpacity>
             {selectedReceipt && (
                 <Image 
-                    source={{ uri: `${BASE_URL}${selectedReceipt}` }} 
+                    source={{ uri: `${FILE_BASE_URL}${selectedReceipt}` }} 
                     style={styles.fullImage}
                     resizeMode="contain"
                 />

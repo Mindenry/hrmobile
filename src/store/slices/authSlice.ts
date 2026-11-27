@@ -21,6 +21,7 @@ interface User {
 interface AuthState {
   user: User | null;
   token: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -29,6 +30,7 @@ interface AuthState {
 const initialState: AuthState = {
   user: null,
   token: null,
+  refreshToken: null,
   isAuthenticated: false,
   isLoading: false,
   error: null,
@@ -41,7 +43,7 @@ export const login = createAsyncThunk(
     try {
       const response = await authApi.login(email, password);
       if (response.success && response.user && response.token) {
-        return { user: response.user, token: response.token };
+        return { user: response.user, token: response.token, refreshToken: response.refreshToken ?? null };
       }
       return rejectWithValue(response.message || 'Login failed');
     } catch (error) {
@@ -73,6 +75,7 @@ const authSlice = createSlice({
     logout: (state) => {
       state.user = null;
       state.token = null;
+      state.refreshToken = null;
       state.isAuthenticated = false;
       state.isLoading = false;
       state.error = null;
@@ -82,6 +85,12 @@ const authSlice = createSlice({
     },
     setUser: (state, action: PayloadAction<User>) => {
       state.user = action.payload;
+    },
+    setTokens: (state, action: PayloadAction<{ token: string; refreshToken?: string | null }>) => {
+      state.token = action.payload.token;
+      if (action.payload.refreshToken) {
+        state.refreshToken = action.payload.refreshToken;
+      }
     }
   },
   extraReducers: (builder) => {
@@ -95,6 +104,7 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload.user;
         state.token = action.payload.token;
+        state.refreshToken = action.payload.refreshToken;
         state.error = null;
       })
       .addCase(login.rejected, (state, action) => {
@@ -117,5 +127,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearError, setUser } = authSlice.actions;
+export const { logout, clearError, setUser, setTokens } = authSlice.actions;
 export default authSlice.reducer;

@@ -1,11 +1,15 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { notificationApi } from '../api/notification.api';
 
 // Only import expo-notifications on native platforms
 let Notifications: any = null;
 let notificationsAvailable = false;
 
-if (Platform.OS !== 'web') {
+// Expo Go ตัด remote push ออกตั้งแต่ SDK 53 — require จะพ่น error สีแดงทับหน้าจอแอป
+const isExpoGo = Constants.executionEnvironment === 'storeClient';
+
+if (Platform.OS !== 'web' && !isExpoGo) {
   try {
     Notifications = require('expo-notifications');
     notificationsAvailable = true;
@@ -14,6 +18,8 @@ if (Platform.OS !== 'web') {
       Notifications.setNotificationHandler({
         handleNotification: async () => ({
           shouldShowAlert: true,
+          shouldShowBanner: true,
+          shouldShowList: true,
           shouldPlaySound: true,
           shouldSetBadge: true,
         }),

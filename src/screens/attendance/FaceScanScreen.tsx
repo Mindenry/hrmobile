@@ -7,6 +7,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useLocation } from '../../hooks/useLocation';
+import { getBestLocation } from '../../utils/location';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { clockIn, clockOut, fetchTodayAttendance } from '../../store/slices/attendanceSlice';
 import { fetchCompanyConfig } from '../../store/slices/companySlice';
@@ -120,65 +121,13 @@ export const FaceScanScreen = () => {
     }
   }, [permission]);
 
-  // Load company config and check FaceDetector availability
+  // Load company config
+  // หมายเหตุ: expo-face-detector ถูกถอดออกจาก SDK แล้ว (และ Expo Go ไม่มี native module)
+  // แอปจึงใช้ photo-only mode เป็นค่าเริ่มต้น
   useEffect(() => {
-    // Always fetch latest config when screen loads
     dispatch(fetchCompanyConfig());
-    
-    // Check if FaceDetector is available
-    // Note: expo-face-detector requires native module which is not available in Expo Go
-    // We'll default to photo-only mode and only enable if module loads successfully
-    const checkFaceDetector = () => {
-      // Default to false - will only enable if we can successfully load the module
-      setFaceDetectorAvailable(false);
-      
-      if (Platform.OS === 'web') {
-        return; // Web doesn't support face detection
-      }
-
-      // Note: We'll try to load the module regardless of environment check
-      // ensuring we don't artificially block it if it happens to be available.
-
-      // Only try to require in development/production builds (not Expo Go)
-      // The require will be caught if native module is missing
-      let FaceDetector: any = null;
-      
-      try {
-        // Try to require the module
-        // In Expo Go, this will fail because native module is not available
-        // In dev/prod builds, this should work if native module is properly linked
-        FaceDetector = require('expo-face-detector');
-      } catch (requireError: any) {
-        // Module not available (expected in Expo Go or if not properly installed)
-        // The error is expected, so we just log and continue with photo-only mode
-        const errorMsg = requireError?.message || String(requireError);
-        if (errorMsg.includes('ExpoFaceDetector') || errorMsg.includes('native module')) {
-          console.log('FaceDetector native module not available, using photo-only mode');
-        } else {
-          console.log('FaceDetector module error, using photo-only mode:', errorMsg);
-        }
-        return;
-      }
-
-      // Verify the module has required exports
-      try {
-        if (FaceDetector && 
-            FaceDetector.FaceDetectorMode && 
-            FaceDetector.FaceDetectorLandmarks && 
-            FaceDetector.FaceDetectorClassifications) {
-          setFaceDetectorModule(FaceDetector);
-          setFaceDetectorAvailable(true);
-          console.log('FaceDetector loaded successfully');
-        } else {
-          console.log('FaceDetector module incomplete, using photo-only mode');
-        }
-      } catch (verifyError) {
-        console.log('FaceDetector verification failed, using photo-only mode');
-        setFaceDetectorAvailable(false);
-      }
-    };
-    
-    checkFaceDetector();
+    setFaceDetectorAvailable(false);
+    setFaceDetectorModule(null);
   }, [dispatch]);
 
   // Auto-start after camera is ready
@@ -532,8 +481,18 @@ export const FaceScanScreen = () => {
     const time = dayjs().format('HH:mm');
     
     try {
+      // ใช้พิกัดที่ hook โหลดไว้ ถ้ายังไม่มีให้ขอใหม่ตอนกดยืนยัน (กันเคส GPS มาช้า)
+      let currentLocation = location;
+      if (!currentLocation?.coords?.latitude) {
+        try {
+          currentLocation = await getBestLocation();
+        } catch {
+          throw new Error('ไม่สามารถรับตำแหน่งได้ กรุณาเปิด GPS และลองใหม่อีกครั้ง');
+        }
+      }
+
       // Validate location
-      if (!location?.coords?.latitude || !location?.coords?.longitude) {
+      if (!currentLocation?.coords?.latitude || !currentLocation?.coords?.longitude) {
         throw new Error('ไม่สามารถรับตำแหน่งได้ กรุณาเปิด GPS และลองใหม่อีกครั้ง');
       }
 
@@ -543,16 +502,16 @@ export const FaceScanScreen = () => {
           console.warn('Company location not configured properly');
         } else {
           const distance = calculateDistance(
-            location.coords.latitude,
-            location.coords.longitude,
+            currentLocation.coords.latitude,
+            currentLocation.coords.longitude,
             companyConfig.location.lat,
             companyConfig.location.lng
           );
 
           if (distance > companyConfig.location.radius) {
             console.log('Distance check failed:', {
-              userLat: location.coords.latitude,
-              userLng: location.coords.longitude,
+              userLat: currentLocation.coords.latitude,
+              userLng: currentLocation.coords.longitude,
               companyLat: companyConfig.location.lat,
               companyLng: companyConfig.location.lng,
               distance,
@@ -570,8 +529,8 @@ export const FaceScanScreen = () => {
       }
 
       const locationData = {
-        lat: location.coords.latitude,
-        lng: location.coords.longitude,
+        lat: currentLocation.coords.latitude,
+        lng: currentLocation.coords.longitude,
         address: address || companyConfig?.location?.address || '',
         photoUrl: photoUrl || '',
       };
@@ -670,6 +629,26 @@ export const FaceScanScreen = () => {
       ? theme.colors.primary
       : theme.colors.custom.neutral[500];
 
+  // expo-camera v17 ไม่มี face detection ในตัวแล้ว (ต้องใช้ native module แยก)
+  // จึง spread prop แบบ any เฉพาะตอนที่ตรวจพบ expo-face-detector จริง
+  const faceDetectorProps: any =
+    companyConfig &&
+    companyConfig.faceVerificationEnabled !== false &&
+    faceDetectorAvailable &&
+    faceDetectorModule &&
+    step === 'scanning'
+      ? {
+          faceDetectorSettings: {
+            mode: faceDetectorModule.FaceDetectorMode.fast,
+            detectLandmarks: faceDetectorModule.FaceDetectorLandmarks.none,
+            runClassifications: faceDetectorModule.FaceDetectorClassifications.none,
+            minDetectionInterval: 100,
+            tracking: true,
+          },
+          onFacesDetected: handleFacesDetected,
+        }
+      : {};
+
   return (
     <View style={styles.container}>
       <CameraView
@@ -677,30 +656,7 @@ export const FaceScanScreen = () => {
         facing="front"
         ref={cameraRef}
         onCameraReady={handleCameraReady}
-        faceDetectorSettings={
-          companyConfig && 
-          companyConfig.faceVerificationEnabled !== false && 
-          faceDetectorAvailable && 
-          faceDetectorModule &&
-          step === 'scanning'
-            ? {
-                mode: faceDetectorModule.FaceDetectorMode.fast,
-                detectLandmarks: faceDetectorModule.FaceDetectorLandmarks.none,
-                runClassifications: faceDetectorModule.FaceDetectorClassifications.none,
-                minDetectionInterval: 100,
-                tracking: true,
-              }
-            : undefined
-        }
-        onFacesDetected={
-          companyConfig && 
-          companyConfig.faceVerificationEnabled !== false && 
-          faceDetectorAvailable && 
-          faceDetectorModule &&
-          step === 'scanning'
-            ? handleFacesDetected
-            : undefined
-        }
+        {...faceDetectorProps}
       >
         {/* Header */}
         <View style={[styles.header, { paddingTop: insets.top + 20 }]}>

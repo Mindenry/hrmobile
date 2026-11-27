@@ -19,6 +19,7 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen';
 // import { AppointmentDetailScreen } from '../screens/appointment/AppointmentDetailScreen';
 import { ExpenseScreen } from '../screens/expense/ExpenseScreen';
 import { CreateExpenseScreen } from '../screens/expense/CreateExpenseScreen';
+import { PayslipScreen } from '../screens/payroll/PayslipScreen';
 import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -209,6 +210,14 @@ export const MainNavigator = () => {
       <Tab.Screen
         name="CreateExpense"
         component={CreateExpenseScreen}
+        options={{
+          tabBarStyle: { display: 'none' },
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen
+        name="Payslip"
+        component={PayslipScreen}
         options={{
           tabBarStyle: { display: 'none' },
           tabBarItemStyle: { display: 'none' }

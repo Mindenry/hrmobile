@@ -116,6 +116,8 @@ export const NotificationScreen = () => {
 
   const SwipeableNotificationItem = ({ item }: { item: any }) => {
     const translateX = useRef(new Animated.Value(0)).current;
+    // เก็บตำแหน่งปัจจุบันไว้เอง เพราะ Animated.Value._value เป็น private API ที่ TS ไม่ให้เข้าถึง
+    const currentX = useRef(0);
     const isSwiping = useRef(false);
     const startX = useRef(0);
     const startY = useRef(0);
@@ -149,7 +151,7 @@ export const NotificationScreen = () => {
           return false;
         },
         onPanResponderGrant: () => {
-          translateX.setOffset(translateX._value);
+          translateX.setOffset(currentX.current);
           translateX.setValue(0);
           isSwiping.current = true;
         },
@@ -157,6 +159,7 @@ export const NotificationScreen = () => {
           // Only allow left swipe (negative dx)
           if (gestureState.dx < 0 && isSwiping.current) {
             const newValue = Math.max(gestureState.dx, -DELETE_BUTTON_WIDTH);
+            currentX.current = newValue;
             translateX.setValue(newValue);
           }
         },
@@ -166,6 +169,7 @@ export const NotificationScreen = () => {
           
           if (gestureState.dx < SWIPE_THRESHOLD) {
             // Swipe left enough to show delete button
+            currentX.current = -DELETE_BUTTON_WIDTH;
             Animated.spring(translateX, {
               toValue: -DELETE_BUTTON_WIDTH,
               useNativeDriver: true,
@@ -174,6 +178,7 @@ export const NotificationScreen = () => {
             }).start();
           } else {
             // Spring back
+            currentX.current = 0;
             Animated.spring(translateX, {
               toValue: 0,
               useNativeDriver: true,
@@ -185,6 +190,7 @@ export const NotificationScreen = () => {
         onPanResponderTerminate: () => {
           translateX.flattenOffset();
           isSwiping.current = false;
+          currentX.current = 0;
           Animated.spring(translateX, {
             toValue: 0,
             useNativeDriver: true,
@@ -197,8 +203,8 @@ export const NotificationScreen = () => {
 
     const handleItemPress = () => {
       // If swiped, reset first
-      const currentValue = translateX._value;
-      if (currentValue < 0) {
+      if (currentX.current < 0) {
+        currentX.current = 0;
         Animated.spring(translateX, {
           toValue: 0,
           useNativeDriver: true,
@@ -257,7 +263,7 @@ export const NotificationScreen = () => {
             <View style={[styles.orangeLine, { backgroundColor: iconStyle.color }]} />
             <View style={styles.itemContent}>
               <View style={styles.itemHeader}>
-                <Text variant="bodyMedium" style={[styles.itemTitle, !isRead && styles.unreadTitle]} numberOfLines={1}>
+                <Text variant="bodyMedium" style={StyleSheet.flatten([styles.itemTitle, !isRead ? styles.unreadTitle : undefined])} numberOfLines={1}>
                   {item.title}
                 </Text>
                 {!isRead && <View style={styles.unreadDot} />}
@@ -269,7 +275,7 @@ export const NotificationScreen = () => {
                 {dayjs(item.date).format('DD MMM YYYY, HH:mm')}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.colors.custom.neutral[400]} />
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.custom.neutral[500]} />
           </TouchableOpacity>
         </Animated.View>
       </View>
