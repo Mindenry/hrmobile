@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { fetchUser } from '../../store/slices/authSlice';
@@ -9,13 +8,13 @@ import { theme } from '../../utils/theme';
 import { HomeHeader } from '../../components/home/HomeHeader';
 import { ClockInCard } from '../../components/attendance/ClockInCard';
 import { ServiceMenu } from '../../components/home/ServiceMenu';
+import { SectionTitle } from '../../components/common/SectionTitle';
 // import { AppointmentWidget } from '../../components/home/AppointmentWidget';
 import { NewsWidget } from '../../components/home/NewsWidget';
 import { notificationService } from '../../services/notificationService';
 import { offlineClockQueue } from '../../services/offlineQueue';
 
 export const HomeScreen = () => {
-  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(state => state.auth);
   const { items: notifications } = useAppSelector(state => state.notification);
@@ -100,18 +99,20 @@ export const HomeScreen = () => {
         alwaysBounceVertical={false}
         nestedScrollEnabled={true}
       >
-        <HomeHeader insetsTop={insets.top} />
+        <HomeHeader />
         <View style={styles.content}>
           {pendingSync > 0 && (
             <View style={styles.syncBanner}>
               <Text style={styles.syncText}>
-                มี {pendingSync} รายการลงเวลารอส่ง — ระบบจะส่งให้อัตโนมัติเมื่อออนไลน์
+                มี {pendingSync} รายการลงเวลารอส่ง ระบบจะส่งให้อัตโนมัติเมื่อออนไลน์
               </Text>
             </View>
           )}
           <ClockInCard />
+          <SectionTitle title="ทางลัด" />
           <ServiceMenu />
-          {/* <AppointmentWidget /> */}
+          <View style={styles.sectionGap} />
+          <SectionTitle title="ข่าวสารบริษัท" />
           <NewsWidget />
         </View>
       </ScrollView>
@@ -122,27 +123,31 @@ export const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: theme.colors.custom.canvas,
   },
   syncBanner: {
-    backgroundColor: '#FFF4E5',
-    borderColor: '#F5C48B',
+    backgroundColor: theme.colors.custom.primary.lighter,
+    borderColor: theme.colors.custom.primary.light,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     marginBottom: 12,
+    marginTop: 8,
   },
   syncText: {
     fontFamily: 'Sarabun-Regular',
-    fontSize: 12,
-    color: '#8A5A00',
+    fontSize: 12.5,
+    color: theme.colors.custom.primary.pressed,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 100,
+    paddingBottom: 28,
   },
   content: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
+  },
+  sectionGap: {
+    height: 26,
   },
 });

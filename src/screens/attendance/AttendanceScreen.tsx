@@ -1,47 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Dimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { attendanceApi } from '../../api/attendance.api';
+import client from '../../services/api/client';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { useLanguage } from '../../utils/i18n';
+import { formatDateByLocale, formatMonthYearByLocale } from '../../utils/date';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 import 'dayjs/locale/th';
 const { width } = Dimensions.get('window');
 const DAY_SIZE = (width - 80) / 7;
 
 
-// Mock yearly holidays (2026)
-const yearlyHolidays = [
-  { date: '2026-01-01', key: "newYear" },
-  { date: '2026-02-17', key: 'makhaBucha' },
-  { date: '2026-04-06', key: 'chakri' },
-  { date: '2026-04-13', key: 'songkran' },
-  { date: '2026-04-14', key: 'songkran' },
-  { date: '2026-04-15', key: 'songkran' },
-  { date: '2026-05-01', key: 'laborDay' },
-  { date: '2026-05-04', key: 'coronationDay' },
-  { date: '2026-05-11', key: 'visakhaBucha' },
-  { date: '2026-06-03', key: "queensBirthday" },
-  { date: '2026-07-09', key: 'asanhaBucha' },
-  { date: '2026-07-10', key: 'buddhistLent' },
-  { date: '2026-07-28', key: "kingsBirthday" },
-  { date: '2026-08-12', key: "mothersDay" },
-  { date: '2026-10-13', key: 'kingBhumibol' },
-  { date: '2026-10-23', key: 'chulalongkorn' },
-  { date: '2026-12-05', key: "fathersDay" },
-  { date: '2026-12-10', key: 'constitution' },
-  { date: '2026-12-31', key: "newYearsEve" },
-];
 
 export const AttendanceScreen = () => {
   const { t, locale } = useLanguage();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [currentMonth, setCurrentMonth] = useState(dayjs());
   const [selectedDate, setSelectedDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [holidays, setHolidays] = useState<{ date: string; name: string }[]>([]);
 
   const WEEKDAYS = locale === 'th'
     ? ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
@@ -49,6 +29,26 @@ export const AttendanceScreen = () => {
   const [viewMode, setViewMode] = useState<'attendance' | 'calendar'>('attendance');
   const [loading, setLoading] = useState(false);
   const [attendanceData, setAttendanceData] = useState<Record<string, any>>({});
+
+  useEffect(() => {
+    let active = true;
+    client
+      .get('/holidays', { params: { year: currentMonth.year() } })
+      .then((response) => {
+        if (!active) return;
+        const rows = Array.isArray(response.data) ? response.data : response.data?.data ?? [];
+        setHolidays(
+          rows.map((row: any) => ({
+            date: String(row.date).slice(0, 10),
+            name: row.nameTh || row.name || 'วันหยุด',
+          })),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [currentMonth.year()]);
 
   // Stats calculation
   const stats = useMemo(() => {
@@ -92,10 +92,6 @@ export const AttendanceScreen = () => {
     }
   };
 
-  useEffect(() => {
-    fetchAttendance();
-  }, [currentMonth]);
-
   // Refresh data when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
@@ -125,7 +121,7 @@ export const AttendanceScreen = () => {
 
   const getDateIndicator = (dateStr: string) => {
     const record = attendanceData[dateStr];
-    const holiday = yearlyHolidays.find(h => h.date === dateStr);
+    const holiday = holidays.find(h => h.date === dateStr);
 
     if (holiday) return { color: '#3B82F6', type: 'holiday' };
     if (record?.type === 'leave') return { color: '#22C55E', type: 'leave' };
@@ -136,7 +132,7 @@ export const AttendanceScreen = () => {
   };
 
   const getSelectedRecord = () => attendanceData[selectedDate] || null;
-  const getSelectedHoliday = () => yearlyHolidays.find(h => h.date === selectedDate);
+  const getSelectedHoliday = () => holidays.find(h => h.date === selectedDate);
 
   const prevMonth = () => setCurrentMonth(currentMonth.subtract(1, 'month'));
   const nextMonth = () => setCurrentMonth(currentMonth.add(1, 'month'));
@@ -159,7 +155,7 @@ export const AttendanceScreen = () => {
           <View style={styles.holidayBanner}>
             <Ionicons name="calendar" size={24} color="#3B82F6" />
             <View style={{ marginLeft: 12, flex: 1 }}>
-              <Text variant="titleMedium" style={styles.holidayTitle}>{t(holiday.key)}</Text>
+              <Text variant="titleMedium" style={styles.holidayTitle}>{holiday.name}</Text>
               <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>{t('holiday')}</Text>
             </View>
           </View>
@@ -251,7 +247,7 @@ export const AttendanceScreen = () => {
         <View style={styles.emptyRecord}>
           <Ionicons name="calendar-outline" size={32} color={theme.colors.custom.neutral[500]} />
           <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]} style={{ marginTop: 8 }}>
-            {t('noRecordFor')} {dayjs(selectedDate).locale(locale).format('D MMMM YYYY')}
+            {t('noRecordFor')} {formatDateByLocale(locale, dayjs(selectedDate))}
           </Text>
         </View>
       </View>
@@ -260,20 +256,23 @@ export const AttendanceScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>
-          {viewMode === 'attendance' ? t('attendanceTitle') : t('calendar')}
-        </Text>
-        <TouchableOpacity onPress={toggleView}>
-          <Text variant="labelMedium" style={styles.switchButton}>
-            {t('switchTo')} {viewMode === 'attendance' ? t('calendar') : t('attendanceTitle')}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={viewMode === 'attendance' ? t('attendanceTitle') : t('calendar')}
+        right={
+          <TouchableOpacity
+            onPress={toggleView}
+            style={styles.headerAction}
+            accessibilityRole="button"
+            accessibilityLabel={viewMode === 'attendance' ? t('calendar') : t('attendanceTitle')}
+          >
+            <Ionicons
+              name={viewMode === 'attendance' ? 'calendar-outline' : 'list-outline'}
+              size={18}
+              color={theme.colors.custom.neutral[700]}
+            />
+          </TouchableOpacity>
+        }
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -286,18 +285,15 @@ export const AttendanceScreen = () => {
           {/* Month Navigation */}
           <View style={styles.monthNav}>
             <TouchableOpacity style={styles.navButton} onPress={prevMonth}>
-              <Ionicons name="chevron-back" size={20} color="white" />
+              <Ionicons name="chevron-back" size={18} color={theme.colors.custom.neutral[700]} />
             </TouchableOpacity>
             <View style={styles.monthTitle}>
               <Text variant="titleLarge" style={styles.monthName}>
-                {currentMonth.locale(locale).format('MMMM')}
-              </Text>
-              <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                {currentMonth.locale(locale).format(' YYYY')}
+                {formatMonthYearByLocale(locale, currentMonth)}
               </Text>
             </View>
             <TouchableOpacity style={styles.navButton} onPress={nextMonth}>
-              <Ionicons name="chevron-forward" size={20} color="white" />
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.custom.neutral[700]} />
             </TouchableOpacity>
           </View>
 
@@ -305,19 +301,19 @@ export const AttendanceScreen = () => {
           {viewMode === 'attendance' && (
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
-                <Text variant="titleMedium" color={theme.colors.primary}>{stats.absent}</Text>
+                <Text variant="titleMedium" color={theme.colors.custom.status.error}>{stats.absent}</Text>
                 <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('absent').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text variant="titleMedium" color="#EF4444">{stats.late}</Text>
+                <Text variant="titleMedium" color={theme.colors.custom.status.warning}>{stats.late}</Text>
                 <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('late').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text variant="titleMedium" color={theme.colors.primary}>{stats.earlyLeave}</Text>
+                <Text variant="titleMedium" color={theme.colors.custom.status.info}>{stats.earlyLeave}</Text>
                 <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('earlyLeave').toUpperCase()}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text variant="titleMedium" color={theme.colors.primary}>{stats.offSite}</Text>
+                <Text variant="titleMedium" color={theme.colors.custom.neutral[600]}>{stats.offSite}</Text>
                 <Text variant="labelSmall" color={theme.colors.custom.neutral[500]}>{t('offSite').toUpperCase()}</Text>
               </View>
             </View>
@@ -389,7 +385,7 @@ export const AttendanceScreen = () => {
             <Text variant="labelMedium" color={theme.colors.custom.neutral[500]} style={styles.holidayListTitle}>
               {t('upcomingHolidays')} {currentMonth.locale(locale).format('YYYY')}
             </Text>
-            {yearlyHolidays
+            {holidays
               .filter(holiday => dayjs(holiday.date).isAfter(dayjs().subtract(1, 'day')))
               .map((holiday, index) => (
                 <TouchableOpacity
@@ -405,11 +401,11 @@ export const AttendanceScreen = () => {
                     {dayjs(holiday.date).format('DD/M/YYYY')}
                   </Text>
                   <View style={{ flex: 1 }}>
-                    <Text variant="bodyMedium" style={styles.holidayName}>{t(holiday.key)}</Text>
+                    <Text variant="bodyMedium" style={styles.holidayName}>{holiday.name}</Text>
                   </View>
                 </TouchableOpacity>
               ))}
-            {yearlyHolidays.filter(holiday => dayjs(holiday.date).isAfter(dayjs().subtract(1, 'day'))).length === 0 && (
+            {holidays.filter(holiday => dayjs(holiday.date).isAfter(dayjs().subtract(1, 'day'))).length === 0 && (
               <View style={styles.emptyHolidays}>
                 <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
                   {t('noUpcomingHolidays')}
@@ -426,7 +422,15 @@ export const AttendanceScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
+  },
+  headerAction: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.custom.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   header: {
     flexDirection: 'row',
@@ -457,8 +461,10 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   calendarCard: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 16,
     marginBottom: 16,
   },
@@ -471,8 +477,8 @@ const styles = StyleSheet.create({
   navButton: {
     width: 36,
     height: 36,
-    borderRadius: 8,
-    backgroundColor: theme.colors.secondary,
+    borderRadius: 10,
+    backgroundColor: theme.colors.custom.surfaceMuted,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -481,8 +487,8 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   monthName: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
+    color: theme.colors.custom.neutral[800],
+    fontWeight: '700',
   },
   statsRow: {
     flexDirection: 'row',
@@ -547,8 +553,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   recordCard: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 20,
     marginTop: 16,
   },

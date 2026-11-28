@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Image, Modal } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
@@ -8,6 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { expenseApi, Expense } from '../../api/expense.api';
 import { useLanguage } from '../../utils/i18n';
 import { API_URL } from '../../config';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
+import { formatDateByLocale } from '../../utils/date';
+import dayjs from 'dayjs';
 
 // ไฟล์แนบถูกเสิร์ฟจาก root ของ backend (ไม่ใช่ /api)
 const FILE_BASE_URL = API_URL.replace(/\/api\/?$/, '');
@@ -24,26 +26,25 @@ const EXPENSE_CATEGORY_KEYS: Record<string, string> = {
 // Helper for status colors
 const getStatusColor = (status: string) => {
   switch (status) {
-    case 'APPROVED': return '#22C55E';
-    case 'PAID': return '#3B82F6';
-    case 'REJECTED': return '#EF4444';
-    default: return '#F59E0B';
+    case 'APPROVED': return theme.colors.custom.status.success;
+    case 'PAID': return theme.colors.custom.status.info;
+    case 'REJECTED': return theme.colors.custom.status.error;
+    default: return theme.colors.custom.status.warning;
   }
 };
 
 const getStatusBgColor = (status: string) => {
   switch (status) {
-    case 'APPROVED': return '#DCFCE7';
-    case 'PAID': return '#DBEAFE';
-    case 'REJECTED': return '#FEE2E2';
-    default: return '#FEF3C7';
+    case 'APPROVED': return 'rgba(18,169,133,0.10)';
+    case 'PAID': return 'rgba(57,152,232,0.10)';
+    case 'REJECTED': return 'rgba(226,85,99,0.10)';
+    default: return 'rgba(233,162,59,0.12)';
   }
 };
 
 export const ExpenseScreen = () => {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export const ExpenseScreen = () => {
             {item.amount.toLocaleString()} THB
           </Text>
           <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-            {new Date(item.date).toLocaleDateString()}
+            {formatDateByLocale(locale, dayjs(item.date))}
           </Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(item.status) }]}>
@@ -110,20 +111,20 @@ export const ExpenseScreen = () => {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => navigation.navigate('Home')} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={28} color="white" />
-        </TouchableOpacity>
-        <Text variant="headlineSmall" style={styles.headerTitle}>
-          {t('expense.title')}
-        </Text>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={() => navigation.navigate('CreateExpense')}
-        >
-          <Ionicons name="add" size={24} color="white" />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={t('expense.title')}
+        onBack={() => navigation.navigate('Home')}
+        right={
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => navigation.navigate('CreateExpense')}
+            accessibilityRole="button"
+            accessibilityLabel={t('expense.addNew')}
+          >
+            <Ionicons name="add" size={20} color={theme.colors.primary} />
+          </TouchableOpacity>
+        }
+      />
 
       <FlatList
         data={expenses}
@@ -169,7 +170,7 @@ export const ExpenseScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     backgroundColor: theme.colors.primary,
@@ -187,22 +188,24 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   addButton: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.custom.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listContent: {
     padding: 16,
     paddingBottom: 100,
   },
   card: {
-    backgroundColor: 'white',
-    borderRadius: 12,
+    backgroundColor: theme.colors.custom.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 16,
     marginBottom: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
   },
   cardHeader: {
     flexDirection: 'row',

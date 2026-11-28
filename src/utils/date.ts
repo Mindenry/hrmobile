@@ -23,3 +23,9 @@ export const formatThaiDate = (date: Dayjs = dayjs()): string => {
 export const formatDateByLocale = (locale: string, date: Dayjs = dayjs()): string => {
   return locale === 'th' ? formatThaiDate(date) : date.format('D MMMM YYYY');
 };
+
+export const formatMonthYearByLocale = (locale: string, date: Dayjs = dayjs()): string => {
+  return locale === 'th'
+    ? `${THAI_MONTHS[date.month()]} ${date.year() + 543}`
+    : date.format('MMMM YYYY');
+};

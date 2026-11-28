@@ -32,13 +32,13 @@ export const Button: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 8,
+    borderRadius: 12,
     marginVertical: 4,
   },
   label: {
-    fontFamily: 'Sarabun-Medium',
-    fontSize: 16,
-    lineHeight: 24,
+    fontFamily: 'Sarabun-Bold',
+    fontSize: 15,
+    lineHeight: 22,
     paddingVertical: 2,
   },
 });

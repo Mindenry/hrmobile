@@ -1009,7 +1009,7 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => (
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     backgroundColor: theme.colors.secondary,
@@ -1154,7 +1154,7 @@ const styles = StyleSheet.create({
   // Modal Styles
   modalContainer: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   modalHeader: {
     flexDirection: 'row',

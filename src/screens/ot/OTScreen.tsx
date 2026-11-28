@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { otApi, OTRequest } from '../../api/ot.api';
 import { useLanguage } from '../../utils/i18n';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 
 export const OTScreen = () => {
   const { t } = useLanguage();
@@ -47,21 +48,19 @@ export const OTScreen = () => {
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'approved': return '#22C55E';
-      case 'pending': return '#EAB308';
-      case 'rejected': return '#EF4444';
-      case 'cancelled': return theme.colors.custom.neutral[500];
+      case 'approved': return theme.colors.custom.status.success;
+      case 'pending': return theme.colors.custom.status.warning;
+      case 'rejected': return theme.colors.custom.status.error;
       default: return theme.colors.custom.neutral[500];
     }
   };
 
   const getStatusBgColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'approved': return '#DCFCE7';
-      case 'pending': return '#FEF3C7';
-      case 'rejected': return '#FEE2E2';
-      case 'cancelled': return '#F3F4F6';
-      default: return '#F3F4F6';
+      case 'approved': return 'rgba(18,169,133,0.10)';
+      case 'pending': return 'rgba(233,162,59,0.12)';
+      case 'rejected': return 'rgba(226,85,99,0.10)';
+      default: return theme.colors.custom.surfaceMuted;
     }
   };
 
@@ -72,14 +71,7 @@ export const OTScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>{t('otTitle')}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={t('otTitle')} />
 
       <ScrollView
         style={styles.scrollView}
@@ -175,7 +167,7 @@ export const OTScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -203,15 +195,12 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   summaryCard: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -232,7 +221,7 @@ const styles = StyleSheet.create({
   },
   requestButton: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.secondary,
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
@@ -240,14 +229,16 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   section: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 16,
     marginTop: 16,
   },
   sectionTitle: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
+    color: theme.colors.custom.neutral[800],
+    fontWeight: '700',
     marginBottom: 16,
   },
   emptyState: {

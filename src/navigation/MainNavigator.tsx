@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/home/HomeScreen';
@@ -69,20 +70,21 @@ export const MainNavigator = () => {
       key={locale} // Force re-render when locale changes
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: 'white',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.6)',
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.custom.neutral[500],
         tabBarStyle: {
-          backgroundColor: theme.colors.primary,
-          height: 84,
-          paddingBottom: 14,
-          paddingTop: 12,
-          borderTopWidth: 0,
+          backgroundColor: theme.colors.custom.surface,
+          height: 72,
+          paddingBottom: 8,
+          paddingTop: 8,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.colors.custom.border,
           elevation: 0,
         },
         tabBarLabelStyle: {
           fontFamily: 'Sarabun-Medium',
-          fontSize: 13,
-          marginTop: 4,
+          fontSize: 11,
+          marginTop: 3,
         },
       })}
     >

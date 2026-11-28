@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '../../components/common/Text';
@@ -10,6 +9,7 @@ import { fetchLeaveData } from '../../store/slices/leaveSlice';
 import { MainTabParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../utils/i18n';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 
 interface LeaveTypeCard {
   id: string;
@@ -29,7 +29,6 @@ const getLeaveTypeColor = (type: string): string => {
 };
 
 export const LeaveScreen = () => {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
   const { t, locale } = useLanguage();
@@ -107,19 +106,12 @@ export const LeaveScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>{t('leave')}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={t('leave')} />
 
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchData} />}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchData} tintColor={theme.colors.primary} />}
       >
         {/* Pick Leave Type Section */}
         <View style={styles.section}>
@@ -134,13 +126,18 @@ export const LeaveScreen = () => {
             {leaveTypes.map((item) => (
               <TouchableOpacity 
                 key={item.id}
-                style={[styles.typeCard, { backgroundColor: item.color }]}
+                style={styles.typeCard}
                 onPress={() => handleLeaveTypePress(item.type)}
               >
-                <Text variant="displayMedium" style={styles.typeCount}>
+                <View style={styles.typeHeader}>
+                  <View style={[styles.typeDot, { backgroundColor: item.color }]} />
+                  <Text style={styles.typeMeta}>คงเหลือ</Text>
+                </View>
+                <Text style={styles.typeCount}>
                   {item.count}
+                  <Text style={styles.typeUnit}> วัน</Text>
                 </Text>
-                <Text variant="bodySmall" style={styles.typeLabel}>
+                <Text style={styles.typeLabel} numberOfLines={1}>
                   {item.type}
                 </Text>
               </TouchableOpacity>
@@ -151,10 +148,12 @@ export const LeaveScreen = () => {
               style={[styles.typeCard, styles.otherLeaveCard]}
               onPress={handleOtherLeavePress}
             >
-              <Ionicons name="add-outline" size={32} color={theme.colors.secondary} />
-              <Text variant="bodySmall" style={styles.otherLeaveLabel}>
-                {t('otherLeave')}
-              </Text>
+              <View style={styles.typeHeader}>
+                <Ionicons name="add" size={16} color={theme.colors.primary} />
+                <Text style={styles.typeMeta}>เพิ่มเติม</Text>
+              </View>
+              <Text style={styles.otherLeaveTitle}>{t('otherLeave')}</Text>
+              <Text style={styles.typeLabel}>เลือกประเภทอื่น</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -213,7 +212,7 @@ export const LeaveScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -238,12 +237,14 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 28,
   },
   section: {
-    backgroundColor: 'white',
-    marginTop: 16,
+    backgroundColor: theme.colors.custom.surface,
+    marginTop: 12,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 16,
   },
   sectionHeader: {
@@ -253,8 +254,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
+    color: theme.colors.custom.neutral[800],
+    fontWeight: '700',
   },
   typeCardsContainer: {
     gap: 12,
@@ -262,33 +263,58 @@ const styles = StyleSheet.create({
   typeCardsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
   },
   typeCard: {
-    width: '48%',
-    height: 96,
-    borderRadius: 12,
-    justifyContent: 'center',
+    width: '48.5%',
+    minHeight: 104,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
+    backgroundColor: theme.colors.custom.surface,
+    padding: 13,
+    justifyContent: 'space-between',
+  },
+  typeHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
+    gap: 6,
+  },
+  typeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  typeMeta: {
+    color: theme.colors.custom.neutral[500],
+    fontSize: 11.5,
   },
   typeCount: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 28,
+    color: theme.colors.custom.neutral[800],
+    fontWeight: '700',
+    fontSize: 26,
+    lineHeight: 32,
+    fontVariant: ['tabular-nums'],
+  },
+  typeUnit: {
+    color: theme.colors.custom.neutral[500],
+    fontSize: 12,
+    fontWeight: '500',
   },
   typeLabel: {
-    color: 'white',
-    marginTop: 4,
-    textAlign: 'center',
+    color: theme.colors.custom.neutral[600],
+    fontSize: 12.5,
+    marginTop: 2,
   },
   otherLeaveCard: {
-    backgroundColor: '#E5E7EB',
+    borderStyle: 'dashed',
+    backgroundColor: theme.colors.custom.primary.lighter,
+    borderColor: theme.colors.custom.primary.light,
   },
-  otherLeaveLabel: {
-    color: theme.colors.secondary,
-    marginTop: 4,
-    textAlign: 'center',
+  otherLeaveTitle: {
+    color: theme.colors.custom.primary.pressed,
+    fontSize: 18,
+    fontWeight: '700',
   },
   emptyState: {
     padding: 32,
@@ -297,12 +323,12 @@ const styles = StyleSheet.create({
   followUpItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
+    borderColor: theme.colors.custom.border,
     borderRadius: 12,
     padding: 12,
-    marginBottom: 12,
+    marginBottom: 10,
+    backgroundColor: theme.colors.custom.surface,
   },
   dateColumn: {
     width: 50,

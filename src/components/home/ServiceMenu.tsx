@@ -1,99 +1,80 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
-
-
-
 import { useLanguage } from '../../utils/i18n';
 
-// ... imports
-
-type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline' | 'receipt-outline';
+type IconName = 'document-text-outline' | 'time-outline' | 'bar-chart-outline' | 'wallet-outline';
 
 export const ServiceMenu = () => {
   const navigation = useNavigation<any>();
   const { t } = useLanguage();
 
-  const menuItems: { id: string; label: string; icon: IconName; route: string }[] = [
+  const items: { id: string; label: string; icon: IconName; route: string }[] = [
     { id: 'leave', label: t('leave'), icon: 'document-text-outline', route: 'Leave' },
     { id: 'ot', label: t('ot'), icon: 'time-outline', route: 'OT' },
     { id: 'attendance', label: t('attendance'), icon: 'bar-chart-outline', route: 'Attendance' },
-    { id: 'expense', label: t('expense.menu'), icon: 'receipt-outline', route: 'Expense' },
+    { id: 'expense', label: t('expense.menu'), icon: 'wallet-outline', route: 'Expense' },
   ];
 
-  const handlePress = (route: string) => {
-    // All routes that exist in navigation
-    if (route === 'Leave' || route === 'OT' || route === 'Attendance' || route === 'Expense') {
-      navigation.navigate(route);
-    }
-  };
-
   return (
-    <View style={styles.container}>
-      <Text variant="labelLarge" style={styles.sectionTitle}>{t('service')}</Text>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {menuItems.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.item}
-            onPress={() => handlePress(item.route)}
-          >
-            <View style={styles.iconContainer}>
-              <Ionicons name={item.icon} size={26} color="white" />
-            </View>
-            <Text variant="bodySmall" style={styles.label}>{item.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+    <View style={styles.grid}>
+      {items.map((item) => (
+        <Pressable
+          key={item.id}
+          onPress={() => navigation.navigate(item.route)}
+          style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={item.label}
+        >
+          <View style={styles.iconWrap}>
+            <Ionicons name={item.icon} size={22} color={theme.colors.primary} />
+          </View>
+          <Text style={styles.label} numberOfLines={1}>
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 24,
+  grid: {
+    flexDirection: 'row',
+    gap: 8,
   },
-  sectionTitle: {
-    color: theme.colors.secondary,
-    fontWeight: 'bold',
-    marginBottom: 14,
-    fontSize: 20,
-  },
-  scrollContent: {
-    paddingRight: 16,
-  },
-  item: {
+  tile: {
+    flex: 1,
     alignItems: 'center',
-    marginRight: 18,
-    width: 82,
-    minHeight: 96,
-  },
-  iconContainer: {
-    width: 68,
-    height: 68,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primary,
     justifyContent: 'center',
+    backgroundColor: theme.colors.custom.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    minHeight: 84,
+  },
+  pressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.985 }],
+  },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: theme.colors.custom.primary.lighter,
     alignItems: 'center',
-    marginBottom: 10,
-    shadowColor: theme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 5,
+    justifyContent: 'center',
+    marginBottom: 7,
   },
   label: {
-    textAlign: 'center',
-    color: theme.colors.secondary,
-    fontSize: 14,
+    color: theme.colors.custom.neutral[700],
+    fontSize: 12,
     fontWeight: '600',
+    textAlign: 'center',
   },
 });

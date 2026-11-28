@@ -21,6 +21,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
 import { useLanguage } from '../../utils/i18n';
 import { formatDateByLocale } from '../../utils/date';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 
 const leaveTypeOptions = [
   { value: 'Sick Leave', labelKey: 'sickLeave' },
@@ -136,16 +137,7 @@ export const LeaveRequestScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>
-          {isOtherLeave ? t('otherLeave') : leaveTypeLabel(leaveType)}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isOtherLeave ? t('otherLeave') : leaveTypeLabel(leaveType)} />
 
       <ScrollView
         style={styles.scrollView}
@@ -324,25 +316,7 @@ export const LeaveRequestScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    backgroundColor: theme.colors.secondary,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    color: 'white',
-    fontWeight: '600',
+    backgroundColor: theme.colors.custom.canvas,
   },
   scrollView: {
     flex: 1,
@@ -365,8 +339,10 @@ const styles = StyleSheet.create({
     color: theme.colors.secondary,
   },
   formCard: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 16,
   },
   dropdown: {
@@ -374,17 +350,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
-    borderRadius: 8,
+    borderColor: theme.colors.custom.border,
+    borderRadius: 10,
     padding: 14,
     marginBottom: 16,
+    backgroundColor: theme.colors.custom.surfaceMuted,
   },
   pickerOptions: {
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
-    borderRadius: 8,
+    borderColor: theme.colors.custom.border,
+    borderRadius: 10,
     marginBottom: 16,
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
   },
   pickerOption: {
     padding: 12,
@@ -413,9 +390,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
-    borderRadius: 8,
+    borderColor: theme.colors.custom.border,
+    borderRadius: 10,
     padding: 14,
+    backgroundColor: theme.colors.custom.surfaceMuted,
   },
   daySummary: {
     marginBottom: 16,
@@ -430,16 +408,18 @@ const styles = StyleSheet.create({
   },
   reasonInput: {
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
-    borderRadius: 8,
+    borderColor: theme.colors.custom.border,
+    borderRadius: 10,
     padding: 14,
     minHeight: 120,
     fontSize: 16,
-    color: theme.colors.secondary,
+    fontFamily: 'Sarabun-Regular',
+    color: theme.colors.custom.neutral[800],
+    backgroundColor: theme.colors.custom.surfaceMuted,
     marginBottom: 16,
   },
   addPictureLabel: {
-    color: theme.colors.secondary,
+    color: theme.colors.custom.neutral[700],
     marginBottom: 12,
   },
   imagesRow: {
@@ -477,14 +457,17 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.colors.custom.border,
     padding: 16,
-    gap: 12,
+    gap: 10,
   },
   submitButton: {
-    backgroundColor: theme.colors.secondary,
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
-    paddingVertical: 16,
+    height: 50,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   buttonDisabled: {
@@ -492,9 +475,11 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     borderWidth: 1,
-    borderColor: theme.colors.secondary,
+    borderColor: theme.colors.custom.border,
     borderRadius: 12,
-    paddingVertical: 16,
+    height: 50,
+    justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: theme.colors.custom.surface,
   },
 });

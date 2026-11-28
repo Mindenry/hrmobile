@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Animated, PanResponder, Alert } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '../../components/common/Text';
@@ -10,21 +9,23 @@ import dayjs from 'dayjs';
 import { fetchNotifications, markRead, markAllRead, deleteNotification } from '../../store/slices/notificationSlice';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { useLanguage } from '../../utils/i18n';
+import { formatDateByLocale } from '../../utils/date';
 import { MainTabParamList } from '../../navigation/types';
 import { notificationService } from '../../services/notificationService';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 
 type NotificationType = 'info' | 'warning' | 'approval';
 
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case 'info':
-      return { bg: '#E5F3FF', icon: 'information-circle', color: '#3B82F6' };
+      return { bg: 'rgba(99,91,255,0.10)', icon: 'information-circle', color: theme.colors.primary };
     case 'warning':
-      return { bg: '#FEE2E2', icon: 'warning', color: '#EF4444' };
+      return { bg: 'rgba(226,85,99,0.10)', icon: 'warning', color: theme.colors.custom.status.error };
     case 'approval':
-      return { bg: '#FEF3E2', icon: 'notifications', color: '#F97316' };
+      return { bg: 'rgba(99,91,255,0.10)', icon: 'notifications', color: theme.colors.primary };
     default:
-      return { bg: '#E5F3FF', icon: 'information-circle', color: '#3B82F6' };
+      return { bg: 'rgba(99,91,255,0.10)', icon: 'information-circle', color: theme.colors.primary };
   }
 };
 
@@ -36,8 +37,7 @@ const getTypeFromTitle = (title: string): NotificationType => {
 };
 
 export const NotificationScreen = () => {
-  const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const { t, locale } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
   const { items, isLoading } = useAppSelector(state => state.notification);
@@ -272,7 +272,7 @@ export const NotificationScreen = () => {
                 {item.message}
               </Text>
               <Text variant="labelSmall" color={theme.colors.custom.neutral[500]} style={styles.itemDate}>
-                {dayjs(item.date).format('DD MMM YYYY, HH:mm')}
+                {formatDateByLocale(locale, dayjs(item.date))}, {dayjs(item.date).format('HH:mm')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.colors.custom.neutral[500]} />
@@ -288,10 +288,7 @@ export const NotificationScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Dark Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 30 }]}>
-        <Text variant="titleLarge" style={styles.headerTitle}>{t('notification')}</Text>
-      </View>
+      <ScreenHeader title={t('notification')} showBack={false} />
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
@@ -345,7 +342,7 @@ export const NotificationScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     paddingHorizontal: 24,
@@ -358,21 +355,18 @@ const styles = StyleSheet.create({
   },
   searchContainer: {
     paddingHorizontal: 16,
-    marginTop: -10,
+    marginTop: 12,
     marginBottom: 16,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    borderRadius: 8,
+    backgroundColor: theme.colors.custom.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
   },
   searchInput: {
     flex: 1,
@@ -429,7 +423,7 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontWeight: '600',
-    color: theme.colors.secondary,
+    color: theme.colors.custom.neutral[800],
     fontSize: 15,
     flex: 1,
   },

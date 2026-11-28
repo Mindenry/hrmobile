@@ -97,6 +97,18 @@ npx eas-cli build --platform ios
 - `scheme` ใช้สำหรับ deep link รับคำเชิญ
 - intent filter ของ Android ชี้โดเมน `*.hrmobile.app` ซึ่งเป็นค่าตัวอย่าง ต้องเปลี่ยนเป็นโดเมนจริง
 
+## ดีไซน์
+
+ใช้ภาษาเดียวกับเว็บ: Obsidian / Electric Indigo พื้นหลัง `#F5F6FA` การ์ดขาวขอบ `#E6E8F0` สีหลัก `#635BFF` และ graphite `#111827` สำหรับการ์ดลงเวลาและ hero
+
+- Header ทุกหน้าใช้ `ScreenHeader` แบบเดียวกัน พื้นขาว ปุ่มย้อนกลับ 36px ชื่อกลาง และ action ขวา
+- Bottom tab พื้นขาว active สี indigo สูง 72px
+- ปุ่มหลักสูง 52 ถึง 54px การ์ด radius 16px
+- ฟอนต์ Sarabun เนื้อหา 15 ถึง 16px
+- วันที่ไทยใช้ พ.ศ. ผ่าน `src/utils/date.ts`
+
+ค่าสีและขนาดอยู่ใน `src/utils/theme.ts` แก้ที่ไฟล์เดียวแล้วทั้งแอปเปลี่ยนตาม
+
 ## โครงสร้าง
 
 ```

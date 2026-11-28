@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, Modal, ActivityIndicator } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
-import { formatDateByLocale } from '../../utils/date';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainTabParamList } from '../../navigation/types';
@@ -12,64 +11,50 @@ import { useLocation } from '../../hooks/useLocation';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchTodayAttendance } from '../../store/slices/attendanceSlice';
 import { useLanguage } from '../../utils/i18n';
-
-// ... imports
+import { formatDateByLocale } from '../../utils/date';
 
 export const ClockInCard = () => {
   const { t, locale } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
 
-  // วันที่ตามภาษาที่เลือก (ไทยใช้ พ.ศ.)
   const currentDate = formatDateByLocale(locale);
-  
-  const { isClockedIn, clockInTime, clockOutTime, location: savedLocation } = useAppSelector((state) => state.attendance);
-  const { location: currentLocation, address, loadingAddress } = useLocation();
+  const { isClockedIn, clockInTime, clockOutTime, location: savedLocation, isLoading } = useAppSelector(
+    (state) => state.attendance,
+  );
+  const { address, loadingAddress } = useLocation();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [displayTime, setDisplayTime] = useState(dayjs().format('HH:mm'));
 
-  // Check if user has already clocked out today
-  // If clockOutTime exists, user cannot clock in again today
-  const hasClockedOut = !!clockOutTime;
+  const hasClockedOut = Boolean(clockOutTime);
   const canClockIn = !isClockedIn && !hasClockedOut;
 
-  // Update time every second
   useEffect(() => {
-    const timer = setInterval(() => {
-      setDisplayTime(dayjs().format('HH:mm'));
-    }, 1000);
+    const timer = setInterval(() => setDisplayTime(dayjs().format('HH:mm')), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Refresh attendance data when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
       // @ts-ignore
       dispatch(fetchTodayAttendance());
-    }, [dispatch])
+      const interval = setInterval(() => {
+        // @ts-ignore
+        dispatch(fetchTodayAttendance());
+      }, 30000);
+      return () => clearInterval(interval);
+    }, [dispatch]),
   );
-
-  // Auto-refresh attendance status every 30 seconds
-  useEffect(() => {
-    // @ts-ignore
-    dispatch(fetchTodayAttendance());
-    const interval = setInterval(() => {
-      // @ts-ignore
-      dispatch(fetchTodayAttendance());
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [dispatch]);
 
   const handleClockPress = () => {
     if (isClockedIn) {
-      // User is clocked in, show confirmation to clock out
       setShowConfirmModal(true);
-    } else if (canClockIn) {
-      // User can clock in
+      return;
+    }
+    if (canClockIn) {
       // @ts-ignore
       navigation.navigate('FaceScan', { mode: 'CLOCK_IN' });
     }
-    // If hasClockedOut is true, do nothing (button should be hidden)
   };
 
   const handleConfirmClockOut = () => {
@@ -77,109 +62,104 @@ export const ClockInCard = () => {
     // @ts-ignore
     navigation.navigate('FaceScan', { mode: 'CLOCK_OUT' });
   };
-  
-  // Use saved location from attendance or current GPS location
-  const displayAddress = savedLocation?.address || address || (loadingAddress ? t('gettingLocation') : t('locationUnavailable'));
+
+  const displayAddress =
+    savedLocation?.address || address || (loadingAddress ? t('gettingLocation') : t('locationUnavailable'));
+
+  const status = hasClockedOut ? 'ลงเวลาครบแล้ว' : isClockedIn ? 'กำลังทำงาน' : 'ยังไม่ลงเวลา';
+  const statusColor = hasClockedOut
+    ? theme.colors.custom.status.success
+    : isClockedIn
+      ? theme.colors.primary
+      : theme.colors.custom.status.warning;
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.container}>
-        {/* Left Section */}
-        <View style={styles.leftSection}>
-          <Text variant="bodyLarge" style={styles.dateText}>
-            {currentDate}
-          </Text>
-          
-          <View style={styles.timesRow}>
-            <View style={styles.timeColumn}>
-              <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                {t('clockIn')}
-              </Text>
-              <Text variant="displaySmall" style={styles.timeValue}>
-                {clockInTime ? dayjs(clockInTime).format('HH:mm') : '--:--'}
-              </Text>
-            </View>
-            
-            <View style={styles.timeDivider} />
-            
-            <View style={styles.timeColumn}>
-              <Text variant="bodySmall" color={theme.colors.custom.neutral[600]}>
-                {t('clockOut')}
-              </Text>
-              <Text variant="displaySmall" style={styles.timeValue}>
-                {clockOutTime ? dayjs(clockOutTime).format('HH:mm') : '--:--'}
-              </Text>
-            </View>
+      <View style={styles.card}>
+        <View style={styles.topRow}>
+          <View>
+            <Text style={styles.eyebrow}>วันนี้</Text>
+            <Text style={styles.clock}>{displayTime}</Text>
+            <Text style={styles.date}>{currentDate}</Text>
           </View>
-          
-          {/* Location - REAL GPS */}
-          <View style={styles.locationRow}>
-            <Ionicons name="location" size={16} color={theme.colors.primary} />
-            <Text variant="bodySmall" color={theme.colors.custom.neutral[600]} style={styles.locationText}>
-              {displayAddress}
-            </Text>
+          <View style={styles.statusPill}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={styles.statusText}>{status}</Text>
           </View>
         </View>
 
-        {/* Right Section - Clock Button */}
-        {/* Only show button if user can clock in or is clocked in (not if already clocked out) */}
+        <View style={styles.timesRow}>
+          <View style={styles.timeCol}>
+            <Text style={styles.timeLabel}>{t('clockIn')}</Text>
+            <Text style={styles.timeValue}>{clockInTime ? dayjs(clockInTime).format('HH:mm') : '--:--'}</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.timeCol}>
+            <Text style={styles.timeLabel}>{t('clockOut')}</Text>
+            <Text style={styles.timeValue}>{clockOutTime ? dayjs(clockOutTime).format('HH:mm') : '--:--'}</Text>
+          </View>
+          {isLoading && <ActivityIndicator size="small" color={theme.colors.primary} style={styles.loader} />}
+        </View>
+
+        <View style={styles.locationRow}>
+          <Ionicons name="location-outline" size={16} color="rgba(255,255,255,0.55)" />
+          <Text style={styles.locationText} numberOfLines={1}>
+            {displayAddress}
+          </Text>
+        </View>
+
         {(canClockIn || isClockedIn) && (
-          <TouchableOpacity 
-            style={[styles.clockButton, isClockedIn && styles.clockOutButton]} 
+          <Pressable
             onPress={handleClockPress}
+            style={({ pressed }) => [
+              styles.actionButton,
+              isClockedIn && styles.actionButtonOutline,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={isClockedIn ? t('clockOut') : t('clockIn')}
           >
-            <Text variant="displayMedium" style={styles.clockTime}>
-              {displayTime}
-            </Text>
-            <Text variant="labelLarge" style={styles.clockLabel}>
-              {isClockedIn ? t('clockOut') : t('clockIn')}
-            </Text>
-          </TouchableOpacity>
+            <Ionicons
+              name={isClockedIn ? 'log-out-outline' : 'finger-print-outline'}
+              size={20}
+              color={isClockedIn ? '#FFFFFF' : '#FFFFFF'}
+            />
+            <Text style={styles.actionText}>{isClockedIn ? t('clockOut') : t('clockIn')}</Text>
+          </Pressable>
         )}
-        
-        {/* Show message if already clocked out */}
+
         {hasClockedOut && !isClockedIn && (
-          <View style={styles.completedContainer}>
-            <Ionicons name="checkmark-circle" size={24} color={theme.colors.custom.status.success} />
-            <Text variant="labelMedium" style={styles.completedText}>
-              {t('alreadyClockedOut')}
-            </Text>
+          <View style={styles.completed}>
+            <Ionicons name="checkmark-circle" size={20} color={theme.colors.custom.status.success} />
+            <Text style={styles.completedText}>{t('alreadyClockedOut')}</Text>
           </View>
         )}
       </View>
 
-      {/* Confirmation Modal */}
-      <Modal
-        visible={showConfirmModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowConfirmModal(false)}
-      >
+      <Modal visible={showConfirmModal} transparent animationType="fade" onRequestClose={() => setShowConfirmModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalIcon}>
-              <Ionicons name="time-outline" size={40} color={theme.colors.primary} />
+              <Ionicons name="time-outline" size={26} color={theme.colors.primary} />
             </View>
-            <Text variant="displaySmall" style={styles.modalTitle}>
+            <Text variant="titleLarge" style={styles.modalTitle}>
               {t('clockOutConfirmTitle')}
             </Text>
-            <Text variant="bodyMedium" color={theme.colors.custom.neutral[600]} style={styles.modalMessage}>
+            <Text variant="bodyMedium" style={styles.modalMessage}>
               {t('clockOutConfirmMsg')}
             </Text>
-            
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity 
-                style={styles.cancelButton}
-                onPress={() => setShowConfirmModal(false)}
-              >
-                <Text variant="labelLarge" color={theme.colors.secondary}>{t('cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.confirmButton}
-                onPress={handleConfirmClockOut}
-              >
-                <Text variant="labelLarge" color="white">{t('confirm')}</Text>
-              </TouchableOpacity>
+              <Pressable style={styles.cancelButton} onPress={() => setShowConfirmModal(false)}>
+                <Text variant="labelLarge" style={styles.cancelText}>
+                  {t('cancel')}
+                </Text>
+              </Pressable>
+              <Pressable style={styles.confirmButton} onPress={handleConfirmClockOut}>
+                <Text variant="labelLarge" style={styles.confirmText}>
+                  {t('confirm')}
+                </Text>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -190,135 +170,195 @@ export const ClockInCard = () => {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginTop: -30,
-    marginBottom: 16,
+    marginTop: 8,
+    marginBottom: 24,
   },
-  container: {
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 16,
+  card: {
+    backgroundColor: theme.colors.custom.secondary[300],
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  topRow: {
     flexDirection: 'row',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
   },
-  leftSection: {
-    flex: 1,
-    paddingRight: 12,
+  eyebrow: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 12,
+    letterSpacing: 0.4,
   },
-  dateText: {
+  clock: {
+    color: '#FFFFFF',
+    fontSize: 38,
+    lineHeight: 44,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  date: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 13,
+    marginTop: 2,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusText: {
+    color: 'rgba(255,255,255,0.86)',
+    fontSize: 11.5,
     fontWeight: '600',
-    marginBottom: 12,
-    color: theme.colors.secondary,
   },
   timesRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.12)',
   },
-  timeColumn: {
+  timeCol: {
     flex: 1,
   },
-  timeDivider: {
-    width: 1,
-    height: 40,
-    backgroundColor: theme.colors.custom.neutral[200],
-    marginHorizontal: 12,
+  timeLabel: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 11.5,
   },
   timeValue: {
-    fontWeight: 'bold',
-    color: theme.colors.secondary,
-    marginTop: 4,
-    fontSize: 16,
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  divider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    marginHorizontal: 16,
+  },
+  loader: {
+    marginLeft: 8,
   },
   locationRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
   },
   locationText: {
-    marginLeft: 4,
-    flex: 1,
+    color: 'rgba(255,255,255,0.55)',
     fontSize: 12,
-    lineHeight: 16,
-  },
-  clockButton: {
-    backgroundColor: theme.colors.secondary,
-    borderRadius: 12,
-    paddingVertical: 20,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    minWidth: 100,
-  },
-  clockOutButton: {
-    backgroundColor: theme.colors.primary,
-  },
-  clockTime: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 28,
-  },
-  clockLabel: {
-    color: 'white',
-    marginTop: 4,
-  },
-  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
   },
-  modalContent: {
-    backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 24,
-    width: '100%',
-    alignItems: 'center',
-  },
-  modalIcon: {
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: theme.colors.secondary,
-  },
-  modalMessage: {
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.secondary,
-  },
-  confirmButton: {
-    flex: 1,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderRadius: 12,
-    backgroundColor: theme.colors.primary,
-  },
-  completedContainer: {
+  actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 24,
     gap: 8,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: theme.colors.primary,
+    marginTop: 16,
+  },
+  actionButtonOutline: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  actionText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  completed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 52,
+    marginTop: 16,
+    borderRadius: 14,
+    backgroundColor: 'rgba(18,169,133,0.12)',
   },
   completedText: {
     color: theme.colors.custom.status.success,
+    fontSize: 14,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(11,15,26,0.55)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalContent: {
+    backgroundColor: theme.colors.custom.surface,
+    borderRadius: 20,
+    padding: 22,
+  },
+  modalIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.custom.primary.lighter,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  modalTitle: {
+    color: theme.colors.custom.neutral[800],
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  modalMessage: {
+    color: theme.colors.custom.neutral[600],
+    marginTop: 6,
+    lineHeight: 22,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 20,
+  },
+  cancelButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelText: {
+    color: theme.colors.custom.neutral[700],
+  },
+  confirmButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmText: {
+    color: '#FFFFFF',
   },
 });

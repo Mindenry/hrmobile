@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, TextInput as RNTextInput } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -51,19 +50,6 @@ export const LoginScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Gradient Background */}
-      <LinearGradient
-        colors={['#2D3E50', '#3D5266', '#5C7285']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.gradientBackground}
-      >
-        {/* Decorative Circles */}
-        <View style={styles.decorativeCircle1} />
-        <View style={styles.decorativeCircle2} />
-        <View style={styles.decorativeCircle3} />
-      </LinearGradient>
-
       {/* Bottom Sheet Form */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -77,16 +63,13 @@ export const LoginScreen = () => {
           {/* Logo Section */}
           <View style={styles.logoSection}>
             <View style={styles.logoContainer}>
-              <LinearGradient
-                colors={[theme.colors.primary, '#F5A87A']}
-                style={styles.logoGradient}
-              >
-                <Ionicons name="business" size={32} color="white" />
-              </LinearGradient>
+              <View style={styles.logoMark}>
+                <Ionicons name="business" size={28} color="white" />
+              </View>
             </View>
             <Text style={styles.logoText}>
-              <Text style={{ color: theme.colors.primary, fontWeight: 'bold', fontSize: 32 }}>Tako</Text>
-              <Text style={{ color: '#E74C3C', fontWeight: 'bold', fontSize: 32 }}>HR</Text>
+              <Text style={{ color: theme.colors.custom.neutral[800], fontWeight: '700', fontSize: 30 }}>Tako</Text>
+              <Text style={{ color: theme.colors.primary, fontWeight: '700', fontSize: 30 }}>HR</Text>
             </Text>
             <Text variant="bodyLarge" style={styles.tagline}>
               ยินดีต้อนรับสู่ระบบ HR
@@ -171,27 +154,20 @@ export const LoginScreen = () => {
               style={[styles.loginButton, (!email || !password || loading) && styles.buttonDisabled]}
               onPress={handleLogin}
               disabled={!email || !password || loading}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <LinearGradient
-                colors={[theme.colors.primary, '#F5A87A']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.buttonGradient}
-              >
-                {loading ? (
+              {loading ? (
+                <Text variant="labelLarge" style={{ color: 'white', fontWeight: '600' }}>
+                  กำลังเข้าสู่ระบบ...
+                </Text>
+              ) : (
+                <>
+                  <Ionicons name="log-in-outline" size={20} color="white" style={{ marginRight: 8 }} />
                   <Text variant="labelLarge" style={{ color: 'white', fontWeight: '600' }}>
-                    กำลังเข้าสู่ระบบ...
+                    เข้าสู่ระบบ
                   </Text>
-                ) : (
-                  <>
-                    <Ionicons name="log-in-outline" size={20} color="white" style={{ marginRight: 8 }} />
-                    <Text variant="labelLarge" style={{ color: 'white', fontWeight: '600' }}>
-                      เข้าสู่ระบบ
-                    </Text>
-                  </>
-                )}
-              </LinearGradient>
+                </>
+              )}
             </TouchableOpacity>
             
             {/* Accept Invite Option */}
@@ -225,57 +201,15 @@ export const LoginScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
-  gradientBackground: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: '40%',
-  },
-  decorativeCircle1: {
-    position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    top: -50,
-    right: -50,
-  },
-  decorativeCircle2: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    top: 100,
-    left: -30,
-  },
-  decorativeCircle3: {
-    position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    top: 50,
-    right: 50,
+    backgroundColor: theme.colors.custom.canvas,
   },
   formContainer: {
     flex: 1,
-    backgroundColor: 'white',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    marginTop: '35%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
+    backgroundColor: theme.colors.custom.canvas,
   },
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 52,
+    paddingTop: 48,
     paddingBottom: 40,
   },
   logoSection: {
@@ -285,17 +219,13 @@ const styles = StyleSheet.create({
   logoContainer: {
     marginBottom: 16,
   },
-  logoGradient: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  logoMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: theme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
   },
   logoText: {
     marginBottom: 8,
@@ -325,17 +255,12 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.custom.neutral[50],
+    backgroundColor: theme.colors.custom.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.colors.custom.neutral[200],
+    borderColor: theme.colors.custom.border,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
   },
   inputIcon: {
     marginRight: 12,
@@ -373,23 +298,16 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
   },
   loginButton: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginBottom: 20,
-    shadowColor: theme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  buttonGradient: {
     flexDirection: 'row',
-    paddingVertical: 16,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: theme.colors.primary,
+    borderRadius: 12,
+    marginBottom: 16,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   inviteRow: {
     flexDirection: 'row',

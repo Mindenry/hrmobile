@@ -100,8 +100,6 @@ export const NewsWidget = () => {
 
   return (
     <View style={styles.container}>
-      <Text variant="labelLarge" style={styles.title}>{t('officeNews')}</Text>
-
       <ScrollView
         ref={scrollViewRef}
         horizontal
@@ -247,12 +245,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     flexDirection: 'row',
-    backgroundColor: theme.colors.secondary,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
+    backgroundColor: theme.colors.custom.secondary[300],
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
   },
   cardContent: {
     flex: 1,
@@ -261,7 +256,7 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    backgroundColor: 'rgba(99, 91, 255, 0.22)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
@@ -289,7 +284,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   learnMoreText: {
-    color: theme.colors.secondary,
+    color: theme.colors.primary,
     fontWeight: '600',
   },
   cardImage: {
@@ -318,7 +313,7 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   modalHeader: {
     flexDirection: 'row',

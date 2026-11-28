@@ -12,6 +12,7 @@ import { otApi, OTRequestWithUser } from '../../api/ot.api';
 import { expenseApi } from '../../api/expense.api';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store/store';
+import { ScreenHeader } from '../../components/layout/ScreenHeader';
 
 type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
 type RequestType = 'Leave' | 'OT' | 'Makeup' | 'Expense';
@@ -387,12 +388,10 @@ export const ApprovalScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 30 }]}>
-        <Text variant="headlineSmall" style={styles.headerTitle}>
-          {canApprove ? t('approvals') || 'Approvals' : t('myRequests')}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={canApprove ? t('approvals') || 'Approvals' : t('myRequests')}
+        showBack={false}
+      />
 
       {/* Tab Bar (only for CEO/Manager) */}
       {canApprove && (
@@ -662,7 +661,7 @@ export const ApprovalScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.custom.canvas,
   },
   header: {
     backgroundColor: theme.colors.secondary,
@@ -675,16 +674,13 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.custom.surface,
     marginHorizontal: 16,
-    marginTop: -10,
+    marginTop: 12,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
     padding: 4,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
   },
   tab: {
     flex: 1,
@@ -721,22 +717,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   filterContainer: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.custom.surface,
     padding: 16,
     marginHorizontal: 16,
     marginTop: 12,
     borderRadius: 16,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.custom.border,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8F9FA',
-    borderRadius: 8,
+    backgroundColor: theme.colors.custom.surfaceMuted,
+    borderRadius: 10,
     paddingHorizontal: 12,
     marginBottom: 12,
   },

@@ -3,214 +3,107 @@ import { View, StyleSheet, Image } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
-import { formatDateByLocale } from '../../utils/date';
 import { useAppSelector } from '../../hooks/redux';
-import { LinearGradient } from 'expo-linear-gradient';
 import { API_URL } from '../../config';
 import { useLanguage } from '../../utils/i18n';
+import { formatDateByLocale } from '../../utils/date';
 
-interface HomeHeaderProps {
-  insetsTop?: number;
-}
-
-export const HomeHeader = ({ insetsTop = 0 }: HomeHeaderProps) => {
+export const HomeHeader = () => {
   const { locale } = useLanguage();
-  const currentDate = formatDateByLocale(locale);
   const { user } = useAppSelector(state => state.auth);
-  
-  // Get greeting based on time
+  const currentDate = formatDateByLocale(locale);
+
   const hour = dayjs().hour();
-  let greeting = 'สวัสดี';
-  let greetingEn = 'Hello';
-  if (hour < 12) {
-    greeting = 'สวัสดีตอนเช้า';
-    greetingEn = 'Good Morning';
-  } else if (hour < 17) {
-    greeting = 'สวัสดีตอนบ่าย';
-    greetingEn = 'Good Afternoon';
-  } else {
-    greeting = 'สวัสดีตอนเย็น';
-    greetingEn = 'Good Evening';
-  }
-  
-  // Get user name
-  const userName = user?.firstNameTh || user?.firstName || 'ผู้ใช้';
-  
+  const greeting =
+    locale === 'th'
+      ? hour < 12
+        ? 'สวัสดีตอนเช้า'
+        : hour < 17
+          ? 'สวัสดีตอนบ่าย'
+          : 'สวัสดีตอนเย็น'
+      : hour < 12
+        ? 'Good morning'
+        : hour < 17
+          ? 'Good afternoon'
+          : 'Good evening';
+
+  const userName = user?.firstNameTh || user?.firstName || 'พนักงาน';
+
+  const avatarUri = (() => {
+    const image = user?.profileImage;
+    if (!image) return null;
+    if (image.startsWith('http')) return image;
+    const base = API_URL.replace('/api', '');
+    return `${base}${image.startsWith('/') ? image : `/${image}`}`;
+  })();
+
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[theme.colors.secondary, '#1E313D']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.headerBg, { paddingTop: insetsTop + 24 }]}
-      >
-        {/* Decorative circles */}
-        <View style={styles.decorativeCircle1} />
-        <View style={styles.decorativeCircle2} />
-        <View style={styles.decorativeCircle3} />
-        
-        {/* Content */}
-        <View style={styles.content}>
-          {/* User Avatar and Info */}
-          <View style={styles.userSection}>
-            <View style={styles.avatarContainer}>
-              {user?.profileImage ? (
-                <Image
-                  source={{ 
-                    uri: (() => {
-                      let imageUrl = user.profileImage;
-                      if (imageUrl.startsWith('http')) {
-                        if (imageUrl.includes('localhost') || imageUrl.includes('127.0.0.1')) {
-                          const baseUrl = API_URL.replace('/api', '');
-                          imageUrl = imageUrl.replace(/https?:\/\/localhost:\d+/, baseUrl);
-                          imageUrl = imageUrl.replace(/https?:\/\/127\.0\.0\.1:\d+/, baseUrl);
-                        }
-                        return imageUrl;
-                      }
-                      const baseUrl = API_URL.replace('/api', '');
-                      const imagePath = imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl;
-                      return baseUrl + imagePath;
-                    })()
-                  }}
-                  style={styles.avatar}
-                />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Text variant="displaySmall" style={styles.avatarText}>
-                    {userName.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
-            </View>
-            
-            <View style={styles.userInfo}>
-              <Text variant="bodySmall" style={styles.greetingLabel}>
-                {locale === 'th' ? greeting : greetingEn}
-              </Text>
-              <Text variant="titleLarge" style={styles.userName} numberOfLines={1}>
-                {userName}
-              </Text>
-              <Text variant="bodySmall" style={styles.dateText}>
-                {currentDate}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </LinearGradient>
+      <View style={styles.avatar}>
+        {avatarUri ? (
+          <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+        ) : (
+          <Text style={styles.initial}>{userName.charAt(0).toUpperCase()}</Text>
+        )}
+      </View>
+
+      <View style={styles.info}>
+        <Text variant="bodySmall" style={styles.greeting}>
+          {greeting}
+        </Text>
+        <Text variant="titleLarge" style={styles.name} numberOfLines={1}>
+          {userName}
+        </Text>
+        <Text variant="bodySmall" style={styles.date}>
+          {currentDate}
+        </Text>
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: -24,
-    marginBottom: 24,
-  },
-  headerBg: {
-    paddingBottom: 28,
-    paddingHorizontal: 20,
-    position: 'relative',
-    overflow: 'hidden',
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-  },
-  decorativeCircle1: {
-    position: 'absolute',
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    top: -40,
-    right: -20,
-  },
-  decorativeCircle2: {
-    position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    top: 60,
-    right: 40,
-  },
-  decorativeCircle3: {
-    position: 'absolute',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    bottom: -20,
-    left: 20,
-  },
-  content: {
-    zIndex: 1,
-  },
-  userSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    paddingLeft: 4,
-  },
-  avatarContainer: {
-    marginRight: 14,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  avatarPlaceholder: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: theme.colors.primary,
-    justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  avatarText: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 20,
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
-  userInfo: {
+  initial: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  info: {
     flex: 1,
-    paddingRight: 4,
   },
-  greetingLabel: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginBottom: 4,
-    fontSize: 14,
+  greeting: {
+    color: theme.colors.custom.neutral[600],
+    fontSize: 13,
   },
-  userName: {
-    color: 'white',
-    fontWeight: 'bold',
-    marginBottom: 2,
-    fontSize: 22,
+  name: {
+    color: theme.colors.custom.neutral[800],
+    fontSize: 20,
+    fontWeight: '700',
+    marginTop: -1,
   },
-  dateText: {
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontSize: 14,
-  },
-  welcomeCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 14,
-    padding: 14,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    marginHorizontal: 4,
-  },
-  welcomeText: {
-    color: 'white',
-    fontWeight: '600',
-    marginBottom: 4,
-    fontSize: 14,
-  },
-  employeeId: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 11,
+  date: {
+    color: theme.colors.custom.neutral[500],
+    marginTop: -1,
   },
 });
