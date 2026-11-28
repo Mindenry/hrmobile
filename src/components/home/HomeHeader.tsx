@@ -3,6 +3,7 @@ import { View, StyleSheet, Image } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
+import { formatDateByLocale } from '../../utils/date';
 import { useAppSelector } from '../../hooks/redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import { API_URL } from '../../config';
@@ -13,8 +14,8 @@ interface HomeHeaderProps {
 }
 
 export const HomeHeader = ({ insetsTop = 0 }: HomeHeaderProps) => {
-  const { t, locale } = useLanguage();
-  const currentDate = dayjs().format('D MMMM YYYY');
+  const { locale } = useLanguage();
+  const currentDate = formatDateByLocale(locale);
   const { user } = useAppSelector(state => state.auth);
   
   // Get greeting based on time
@@ -84,7 +85,7 @@ export const HomeHeader = ({ insetsTop = 0 }: HomeHeaderProps) => {
             
             <View style={styles.userInfo}>
               <Text variant="bodySmall" style={styles.greetingLabel}>
-                {greetingEn}
+                {locale === 'th' ? greeting : greetingEn}
               </Text>
               <Text variant="titleLarge" style={styles.userName} numberOfLines={1}>
                 {userName}
@@ -93,18 +94,6 @@ export const HomeHeader = ({ insetsTop = 0 }: HomeHeaderProps) => {
                 {currentDate}
               </Text>
             </View>
-          </View>
-          
-          {/* Quick Stats or Welcome Message */}
-          <View style={styles.welcomeCard}>
-            <Text variant="bodyMedium" style={styles.welcomeText}>
-              {t('welcomeBack')}
-            </Text>
-            {user?.employeeId && (
-              <Text variant="bodySmall" style={styles.employeeId}>
-                {t('employeeId')}: {user.employeeId}
-              </Text>
-            )}
           </View>
         </View>
       </LinearGradient>
@@ -193,18 +182,17 @@ const styles = StyleSheet.create({
   greetingLabel: {
     color: 'rgba(255, 255, 255, 0.8)',
     marginBottom: 4,
-    fontSize: 12,
-    letterSpacing: 0.5,
+    fontSize: 14,
   },
   userName: {
     color: 'white',
     fontWeight: 'bold',
-    marginBottom: 4,
-    fontSize: 20,
+    marginBottom: 2,
+    fontSize: 22,
   },
   dateText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: 14,
   },
   welcomeCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.15)',

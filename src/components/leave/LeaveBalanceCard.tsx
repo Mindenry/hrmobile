@@ -3,22 +3,24 @@ import { View, StyleSheet, Dimensions } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import { LeaveType } from '../../store/slices/leaveSlice';
+import { useLanguage } from '../../utils/i18n';
 
 interface Props {
   balances: LeaveType[];
 }
 
 export const LeaveBalanceCard: React.FC<Props> = ({ balances }) => {
+  const { t } = useLanguage();
   return (
     <View style={styles.container}>
-      <Text variant="titleMedium" style={styles.title}>Your Balances</Text>
+      <Text variant="titleMedium" style={styles.title}>{t('leaveBalances')}</Text>
       <View style={styles.grid}>
         {balances.map((item) => (
           <View key={item.id} style={styles.item}>
             <View style={[styles.indicator, { backgroundColor: item.color }]} />
             <Text variant="displaySmall" style={{ color: item.color }}>{item.remaining}</Text>
             <Text variant="bodySmall" style={styles.label}>{item.name}</Text>
-            <Text variant="bodySmall" color={theme.colors.secondary}>Used: {item.used}/{item.quota}</Text>
+            <Text variant="bodySmall" color={theme.colors.secondary}>{t('used')}: {item.used}/{item.quota}</Text>
           </View>
         ))}
       </View>

@@ -9,6 +9,7 @@ import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { fetchLeaveData } from '../../store/slices/leaveSlice';
 import { MainTabParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '../../utils/i18n';
 
 interface LeaveTypeCard {
   id: string;
@@ -31,6 +32,7 @@ export const LeaveScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
+  const { t, locale } = useLanguage();
   const { balances, history, isLoading } = useAppSelector((state) => state.leave);
 
   // Convert balances to LeaveTypeCard format
@@ -44,9 +46,9 @@ export const LeaveScreen = () => {
       }))
     : [
         // Default empty state if no balances
-        { id: 'sick', type: 'Sick Leave', count: 0, color: '#3B7A73' },
-        { id: 'leave', type: 'Leave', count: 0, color: theme.colors.secondary },
-        { id: 'holiday', type: 'Holiday', count: 0, color: '#6B7280' },
+        { id: 'sick', type: t('sickLeave'), count: 0, color: '#3B7A73' },
+        { id: 'leave', type: t('holidayLeave'), count: 0, color: theme.colors.secondary },
+        { id: 'holiday', type: t('businessLeave'), count: 0, color: '#6B7280' },
       ];
 
   const fetchData = async () => {
@@ -85,6 +87,24 @@ export const LeaveScreen = () => {
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved': return t('status.approved');
+      case 'pending': return t('status.pending');
+      case 'rejected': return t('status.rejected');
+      case 'cancel':
+      case 'cancelled': return t('status.cancelled');
+      default: return status;
+    }
+  };
+
+  const weekday = (dateString: string) => {
+    const day = new Date(dateString).getDay();
+    const th = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+    const en = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    return locale === 'th' ? th[day] : en[day];
+  };
+
   return (
     <View style={styles.container}>
       {/* Dark Header */}
@@ -92,7 +112,7 @@ export const LeaveScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text variant="labelLarge" style={styles.headerTitle}>Leave</Text>
+        <Text variant="labelLarge" style={styles.headerTitle}>{t('leave')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -104,17 +124,13 @@ export const LeaveScreen = () => {
         {/* Pick Leave Type Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text variant="labelLarge" style={styles.sectionTitle}>Pick Leave Type</Text>
+            <Text variant="labelLarge" style={styles.sectionTitle}>{t('pickLeaveType')}</Text>
             <TouchableOpacity onPress={() => navigation.navigate('LeaveHistory' as any)}>
               <Ionicons name="time-outline" size={24} color={theme.colors.secondary} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.typeCardsContainer}
-          >
+          <View style={styles.typeCardsGrid}>
             {leaveTypes.map((item) => (
               <TouchableOpacity 
                 key={item.id}
@@ -137,20 +153,20 @@ export const LeaveScreen = () => {
             >
               <Ionicons name="add-outline" size={32} color={theme.colors.secondary} />
               <Text variant="bodySmall" style={styles.otherLeaveLabel}>
-                Other Leave
+                {t('otherLeave')}
               </Text>
             </TouchableOpacity>
-          </ScrollView>
+          </View>
         </View>
 
         {/* Leave Follow Up Section */}
         <View style={styles.section}>
-          <Text variant="labelLarge" style={styles.sectionTitle}>Leave Follow Up</Text>
+          <Text variant="labelLarge" style={styles.sectionTitle}>{t('leaveFollowUp')}</Text>
 
           {history.length === 0 ? (
             <View style={styles.emptyState}>
               <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                No leave requests yet
+                {t('noLeaveRequests')}
               </Text>
             </View>
           ) : (
@@ -168,7 +184,7 @@ export const LeaveScreen = () => {
                     {item.startDate.split('-')[2]}
                   </Text>
                   <Text variant="labelSmall" style={styles.dayName}>
-                    {new Date(item.startDate).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
+                    {weekday(item.startDate)}
                   </Text>
                 </View>
                 <View style={styles.itemDivider} />
@@ -182,7 +198,7 @@ export const LeaveScreen = () => {
                 </View>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
                   <Text variant="labelSmall" style={styles.statusText}>
-                    {item.status}
+                    {getStatusLabel(item.status)}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -243,9 +259,14 @@ const styles = StyleSheet.create({
   typeCardsContainer: {
     gap: 12,
   },
+  typeCardsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
   typeCard: {
-    width: 90,
-    height: 90,
+    width: '48%',
+    height: 96,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

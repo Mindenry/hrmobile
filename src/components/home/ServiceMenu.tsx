@@ -64,21 +64,22 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: theme.colors.secondary,
     fontWeight: 'bold',
-    marginBottom: 16,
-    fontSize: 18,
+    marginBottom: 14,
+    fontSize: 20,
   },
   scrollContent: {
     paddingRight: 16,
   },
   item: {
     alignItems: 'center',
-    marginRight: 16,
-    width: 75,
+    marginRight: 18,
+    width: 82,
+    minHeight: 96,
   },
   iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
+    width: 68,
+    height: 68,
+    borderRadius: 18,
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   label: {
     textAlign: 'center',
     color: theme.colors.secondary,
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

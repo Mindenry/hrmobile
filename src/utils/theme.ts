@@ -96,8 +96,8 @@ const fontConfig = {
   },
   bodyMedium: {
     fontFamily: 'Sarabun-Regular',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 24,
   },
   labelLarge: {
     fontFamily: 'Sarabun-Bold',
@@ -106,13 +106,13 @@ const fontConfig = {
   },
   labelMedium: {
     fontFamily: 'Sarabun-Medium',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
   },
   bodySmall: {
     fontFamily: 'Sarabun-Light',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
 };
 

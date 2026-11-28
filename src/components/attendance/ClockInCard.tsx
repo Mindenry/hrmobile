@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
+import { formatDateByLocale } from '../../utils/date';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainTabParamList } from '../../navigation/types';
@@ -19,19 +20,8 @@ export const ClockInCard = () => {
   const navigation = useNavigation<NativeStackNavigationProp<MainTabParamList>>();
   const dispatch = useAppDispatch();
 
-  // Format date based on locale
-  const formatDate = () => {
-    if (locale === 'th') {
-      // Thai format: D MMMM พ.ศ. (Buddhist Era)
-      const year = dayjs().year() + 543; // Convert to Buddhist Era
-      const month = dayjs().format('MMMM');
-      const day = dayjs().format('D');
-      return `${day} ${month} ${year}`;
-    } else {
-      return dayjs().format('D MMMM, YYYY');
-    }
-  };
-  const currentDate = formatDate();
+  // วันที่ตามภาษาที่เลือก (ไทยใช้ พ.ศ.)
+  const currentDate = formatDateByLocale(locale);
   
   const { isClockedIn, clockInTime, clockOutTime, location: savedLocation } = useAppSelector((state) => state.attendance);
   const { location: currentLocation, address, loadingAddress } = useLocation();

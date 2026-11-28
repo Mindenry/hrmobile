@@ -3,6 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '../common/Text';
 import { theme } from '../../utils/theme';
 import dayjs from 'dayjs';
+import { useLanguage } from '../../utils/i18n';
+import { formatDateByLocale } from '../../utils/date';
 
 interface AttendanceRecord {
   date: string;
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export const AttendanceListItem: React.FC<Props> = ({ record }) => {
+  const { t, locale } = useLanguage();
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'ontime': return theme.colors.custom.status.success;
@@ -25,29 +28,41 @@ export const AttendanceListItem: React.FC<Props> = ({ record }) => {
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'ontime':
+      case 'present': return t('onTime');
+      case 'late': return t('late');
+      case 'absent': return t('absent');
+      case 'leave': return t('leave');
+      case 'holiday': return t('holidayLeave');
+      default: return status;
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={[styles.statusStrip, { backgroundColor: getStatusColor(record.status) }]} />
       <View style={styles.content}>
         <View style={styles.header}>
            <Text variant="titleMedium" style={styles.date}>
-             {dayjs(record.date).format('ddd, DD MMM YYYY')}
+             {formatDateByLocale(locale, dayjs(record.date))}
            </Text>
            <View style={[styles.badge, { backgroundColor: getStatusColor(record.status) + '20' }]}>
              <Text variant="labelSmall" style={{ color: getStatusColor(record.status), fontWeight: 'bold' }}>
-               {record.status}
+               {getStatusLabel(record.status)}
              </Text>
            </View>
         </View>
         
         <View style={styles.timeRow}>
           <View style={styles.timeItem}>
-            <Text variant="labelSmall" color={theme.colors.secondary}>Clock In</Text>
+            <Text variant="labelSmall" color={theme.colors.secondary}>{t('clockIn')}</Text>
             <Text variant="bodyLarge" style={styles.time}>{record.timeIn}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.timeItem}>
-            <Text variant="labelSmall" color={theme.colors.secondary}>Clock Out</Text>
+            <Text variant="labelSmall" color={theme.colors.secondary}>{t('clockOut')}</Text>
             <Text variant="bodyLarge" style={styles.time}>{record.timeOut}</Text>
           </View>
         </View>

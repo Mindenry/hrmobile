@@ -88,6 +88,16 @@ export const NewsWidget = () => {
 
   const defaultImage = 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=400';
 
+  const typeLabel = (type?: string) => {
+    const labels: Record<string, { th: string; en: string }> = {
+      Important: { th: 'สำคัญ', en: 'Important' },
+      Announcement: { th: 'ประกาศ', en: 'Announcement' },
+      General: { th: 'ทั่วไป', en: 'General' },
+    };
+    const entry = labels[type || 'General'] || labels.General;
+    return locale === 'th' ? entry.th : entry.en;
+  };
+
   return (
     <View style={styles.container}>
       <Text variant="labelLarge" style={styles.title}>{t('officeNews')}</Text>
@@ -115,7 +125,7 @@ export const NewsWidget = () => {
             <View style={styles.cardContent}>
               <View>
                 <View style={styles.categoryBadge}>
-                  <Text variant="labelSmall" style={styles.categoryText}>{item.type || 'General'}</Text>
+                  <Text variant="labelSmall" style={styles.categoryText}>{typeLabel(item.type)}</Text>
                 </View>
                 <Text variant="displaySmall" style={styles.newsTitle} numberOfLines={2}>
                   {locale === 'th' && item.titleTh ? item.titleTh : item.title}

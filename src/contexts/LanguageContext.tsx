@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { I18n } from 'i18n-js';
-import * as Localization from 'expo-localization';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from '../utils/translations/en';
 import th from '../utils/translations/th';
@@ -13,7 +12,7 @@ const i18n = new I18n({
 
 // Set fallback
 i18n.enableFallback = true;
-i18n.defaultLocale = 'en';
+i18n.defaultLocale = 'th';
 
 const LANGUAGE_KEY = 'user-language';
 
@@ -41,16 +40,15 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
                 i18n.locale = savedLanguage;
                 setLocale(savedLanguage);
             } else {
-                // Use device locale or default to 'en'
-                const deviceLocale = Localization.getLocales()[0]?.languageCode || 'en';
-                const supportedLocale = ['en', 'th'].includes(deviceLocale) ? deviceLocale : 'en';
-                i18n.locale = supportedLocale;
-                setLocale(supportedLocale);
+                // ผลิตภัณฑ์นี้ออกแบบสำหรับบริษัทไทย เริ่มต้นเป็นภาษาไทยเสมอ
+                // ผู้ใช้ที่ต้องการอังกฤษสลับได้ที่หน้าโปรไฟล์
+                i18n.locale = 'th';
+                setLocale('th');
             }
         } catch (error) {
             console.log('Failed to load language', error);
-            i18n.locale = 'en';
-            setLocale('en');
+            i18n.locale = 'th';
+            setLocale('th');
         } finally {
             setIsLoaded(true);
         }

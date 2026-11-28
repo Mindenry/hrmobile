@@ -35,7 +35,7 @@ export const attendanceApi = {
         data: response.data,
       };
     } catch (error: any) {
-      // 如果是业务逻辑错误（如距离太远），使用服务器返回的消息
+      // ถ้าเป็นข้อผิดพลาดทางธุรกิจ เช่น อยู่ไกลเกินไป ให้ใช้ข้อความจากเซิร์ฟเวอร์
       if (error.response?.data?.message && error.response?.data?.code) {
         return { 
           success: false, 
@@ -45,7 +45,7 @@ export const attendanceApi = {
           maxRadius: error.response?.data?.maxRadius
         };
       }
-      // ネтขาด → บอกให้ caller เก็บเข้าคิวออฟไลน์
+      // เน็ตขาด → บอกให้ caller เก็บเข้าคิวออฟไลน์
       if (!error?.response) {
         return {
           success: false,
@@ -54,7 +54,7 @@ export const attendanceApi = {
           offline: true,
         };
       }
-      // 否则使用统一的错误处理
+      // ไม่อย่างนั้นใช้ตัวจัดการข้อผิดพลาดกลาง
       const errorResult = handleApiError(error, 'ไม่สามารถลงเวลาเข้างานได้');
       return { 
         success: false, 
@@ -73,7 +73,7 @@ export const attendanceApi = {
         data: response.data,
       };
     } catch (error: any) {
-      // 如果是业务逻辑错误（如距离太远），使用服务器返回的消息
+      // ถ้าเป็นข้อผิดพลาดทางธุรกิจ เช่น อยู่ไกลเกินไป ให้ใช้ข้อความจากเซิร์ฟเวอร์
       if (error.response?.data?.message && error.response?.data?.code) {
         return { 
           success: false, 
@@ -83,7 +83,7 @@ export const attendanceApi = {
           maxRadius: error.response?.data?.maxRadius
         };
       }
-      // ネтขาด → ให้ caller เก็บเข้าคิวออฟไลน์
+      // เน็ตขาด → ให้ caller เก็บเข้าคิวออฟไลน์
       if (!error?.response) {
         return {
           success: false,
@@ -92,7 +92,7 @@ export const attendanceApi = {
           offline: true,
         };
       }
-      // 否则使用统一的错误处理
+      // ไม่อย่างนั้นใช้ตัวจัดการข้อผิดพลาดกลาง
       const errorResult = handleApiError(error, 'ไม่สามารถลงเวลาออกงานได้');
       return { 
         success: false, 

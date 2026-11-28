@@ -21,6 +21,7 @@ import { ExpenseScreen } from '../screens/expense/ExpenseScreen';
 import { CreateExpenseScreen } from '../screens/expense/CreateExpenseScreen';
 import { PayslipScreen } from '../screens/payroll/PayslipScreen';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppSelector } from '../hooks/redux';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -30,6 +31,9 @@ import { useLanguage } from '../utils/i18n';
 
 export const MainNavigator = () => {
   const { t, locale } = useLanguage();
+  const { user } = useAppSelector(state => state.auth);
+  // พนักงานทั่วไปไม่ต้องเห็นแท็บอนุมัติ เพราะไม่มีคิวให้อนุมัติ
+  const canApprove = user?.role !== 'EMPLOYEE';
 
   // Memoize tab options to update when locale changes
   const homeOptions = useMemo(() => ({
@@ -69,15 +73,15 @@ export const MainNavigator = () => {
         tabBarInactiveTintColor: 'rgba(255,255,255,0.6)',
         tabBarStyle: {
           backgroundColor: theme.colors.primary,
-          height: 80,
-          paddingBottom: 16,
+          height: 84,
+          paddingBottom: 14,
           paddingTop: 12,
           borderTopWidth: 0,
           elevation: 0,
         },
         tabBarLabelStyle: {
           fontFamily: 'Sarabun-Medium',
-          fontSize: 11,
+          fontSize: 13,
           marginTop: 4,
         },
       })}
@@ -92,11 +96,13 @@ export const MainNavigator = () => {
         component={NotificationScreen}
         options={notificationOptions}
       />
-      <Tab.Screen
-        name="Approval"
-        component={ApprovalScreen}
-        options={approvalOptions}
-      />
+      {canApprove && (
+        <Tab.Screen
+          name="Approval"
+          component={ApprovalScreen}
+          options={approvalOptions}
+        />
+      )}
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}

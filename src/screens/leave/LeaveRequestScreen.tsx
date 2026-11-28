@@ -19,14 +19,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
+import { useLanguage } from '../../utils/i18n';
+import { formatDateByLocale } from '../../utils/date';
 
 const leaveTypeOptions = [
-  'Sick Leave',
-  'Annual Leave',
-  'Personal Leave',
-  'Maternity Leave',
-  'Business Leave',
-  'Holiday Leave',
+  { value: 'Sick Leave', labelKey: 'sickLeave' },
+  { value: 'Annual Leave', labelKey: 'holidayLeave' },
+  { value: 'Personal Leave', labelKey: 'personalLeave' },
+  { value: 'Maternity Leave', labelKey: 'maternityLeave' },
 ];
 
 export const LeaveRequestScreen = () => {
@@ -34,6 +34,7 @@ export const LeaveRequestScreen = () => {
   const navigation = useNavigation();
   const route = useRoute<any>();
   const dispatch = useAppDispatch();
+  const { t, locale } = useLanguage();
 
   const initialLeaveType = route.params?.leaveType || 'Other';
   const isOtherLeave = initialLeaveType === 'Other';
@@ -58,10 +59,15 @@ export const LeaveRequestScreen = () => {
     return dayjs(endDate).diff(dayjs(startDate), 'day') + 1;
   };
 
+  const leaveTypeLabel = (value: string) => {
+    const option = leaveTypeOptions.find((item) => item.value === value);
+    return option ? t(option.labelKey) : value;
+  };
+
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      setAlertConfig({ type: 'error', message: 'Please allow access to photos' });
+      setAlertConfig({ type: 'error', message: t('photoPermission') });
       setShowAlert(true);
       return;
     }
@@ -83,17 +89,17 @@ export const LeaveRequestScreen = () => {
 
   const handleSubmit = async () => {
     if (!leaveType) {
-      setAlertConfig({ type: 'error', message: 'Please select a leave type' });
+      setAlertConfig({ type: 'error', message: t('selectLeaveType') });
       setShowAlert(true);
       return;
     }
     if (!startDate || !endDate) {
-      setAlertConfig({ type: 'error', message: 'Please select dates' });
+      setAlertConfig({ type: 'error', message: t('selectDates') });
       setShowAlert(true);
       return;
     }
     if (!reason.trim()) {
-      setAlertConfig({ type: 'error', message: 'Please enter a reason' });
+      setAlertConfig({ type: 'error', message: t('enterReason') });
       setShowAlert(true);
       return;
     }
@@ -107,10 +113,10 @@ export const LeaveRequestScreen = () => {
         reason: reason.trim(),
       }) as any).unwrap();
 
-      setAlertConfig({ type: 'success', message: 'Application Submitted.' });
+      setAlertConfig({ type: 'success', message: t('leaveSubmitted') });
       setShowAlert(true);
     } catch (error) {
-      setAlertConfig({ type: 'error', message: 'Failed to submit leave request' });
+      setAlertConfig({ type: 'error', message: t('leaveSubmitFailed') });
       setShowAlert(true);
     } finally {
       setLoading(false);
@@ -125,16 +131,8 @@ export const LeaveRequestScreen = () => {
   };
 
   const getQuotaInfo = () => {
-    switch (leaveType) {
-      case 'Sick Leave': return { used: 25, total: 30 };
-      case 'Annual Leave':
-      case 'Leave': return { used: 6, total: 15 };
-      case 'Holiday Leave': return { used: 12, total: 20 };
-      default: return null;
-    }
+    return null;
   };
-
-  const quota = getQuotaInfo();
 
   return (
     <View style={styles.container}>
@@ -144,7 +142,7 @@ export const LeaveRequestScreen = () => {
           <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
         <Text variant="labelLarge" style={styles.headerTitle}>
-          {isOtherLeave ? 'Other Leave' : leaveType}
+          {isOtherLeave ? t('otherLeave') : leaveTypeLabel(leaveType)}
         </Text>
         <View style={{ width: 40 }} />
       </View>
@@ -154,18 +152,6 @@ export const LeaveRequestScreen = () => {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Quota Card */}
-        {quota && (
-          <View style={styles.quotaCard}>
-            <Text variant="bodyMedium" color={theme.colors.primary}>
-              {leaveType} <Text color={theme.colors.custom.neutral[500]}>{dayjs().year()}</Text>
-            </Text>
-            <Text variant="displaySmall" style={styles.quotaText}>
-              {quota.used}/{quota.total}
-            </Text>
-          </View>
-        )}
-
         {/* Form Card */}
         <View style={styles.formCard}>
           {/* Leave Type Dropdown (for Other Leave) */}
@@ -178,7 +164,7 @@ export const LeaveRequestScreen = () => {
                 variant="bodyMedium"
                 color={leaveType ? theme.colors.secondary : theme.colors.custom.neutral[500]}
               >
-                {leaveType || 'Choose Leave Type'}
+                {leaveType ? leaveTypeLabel(leaveType) : t('chooseLeaveType')}
               </Text>
               <Ionicons name="chevron-down" size={20} color={theme.colors.custom.neutral[500]} />
             </TouchableOpacity>
@@ -188,39 +174,57 @@ export const LeaveRequestScreen = () => {
             <View style={styles.pickerOptions}>
               {leaveTypeOptions.map((type) => (
                 <TouchableOpacity
-                  key={type}
+                  key={type.value}
                   style={styles.pickerOption}
                   onPress={() => {
-                    setLeaveType(type);
+                    setLeaveType(type.value);
                     setShowTypePicker(false);
                   }}
                 >
-                  <Text variant="bodyMedium">{type}</Text>
+                  <Text variant="bodyMedium">{t(type.labelKey)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           )}
 
-          {/* Date Picker Row */}
-          <View style={styles.dateRow}>
-            <TouchableOpacity
-              style={styles.dateInput}
-              onPress={() => setShowStartPicker(true)}
-            >
-              <Text
-                variant="bodyMedium"
-                color={startDate ? theme.colors.secondary : theme.colors.custom.neutral[500]}
+          {/* Date Pickers */}
+          <View style={styles.dateFields}>
+            <View style={styles.dateField}>
+              <Text variant="labelMedium" style={styles.fieldLabel}>{t('startDate')}</Text>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowStartPicker(true)}
               >
-                {startDate ? dayjs(startDate).format('YYYY-MM-DD') : 'Start - End Date'}
-              </Text>
-              <Ionicons name="calendar-outline" size={20} color={theme.colors.custom.neutral[500]} />
-            </TouchableOpacity>
-            <View style={styles.daysBox}>
-              <Text variant="bodyMedium" color={theme.colors.custom.neutral[500]}>
-                {calculateDays() || 'Days'}
-              </Text>
+                <Text
+                  variant="bodyMedium"
+                  color={startDate ? theme.colors.secondary : theme.colors.custom.neutral[500]}
+                >
+                  {startDate ? formatDateByLocale(locale, dayjs(startDate)) : t('chooseDate')}
+                </Text>
+                <Ionicons name="calendar-outline" size={20} color={theme.colors.custom.neutral[500]} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.dateField}>
+              <Text variant="labelMedium" style={styles.fieldLabel}>{t('endDate')}</Text>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowEndPicker(true)}
+              >
+                <Text
+                  variant="bodyMedium"
+                  color={endDate ? theme.colors.secondary : theme.colors.custom.neutral[500]}
+                >
+                  {endDate ? formatDateByLocale(locale, dayjs(endDate)) : t('chooseDate')}
+                </Text>
+                <Ionicons name="calendar-outline" size={20} color={theme.colors.custom.neutral[500]} />
+              </TouchableOpacity>
             </View>
           </View>
+
+          <Text variant="bodyMedium" color={theme.colors.custom.neutral[600]} style={styles.daySummary}>
+            {t('totalDays')}: {calculateDays() || 0} {t('days')}
+          </Text>
 
           {showStartPicker && (
             <DateTimePicker
@@ -231,7 +235,9 @@ export const LeaveRequestScreen = () => {
                 setShowStartPicker(false);
                 if (date) {
                   setStartDate(date);
-                  if (!endDate) setShowEndPicker(true);
+                  if (endDate && dayjs(endDate).isBefore(dayjs(date), 'day')) {
+                    setEndDate(null);
+                  }
                 }
               }}
             />
@@ -253,7 +259,7 @@ export const LeaveRequestScreen = () => {
           {/* Reason Text Area */}
           <TextInput
             style={styles.reasonInput}
-            placeholder="Reason of Leaving"
+            placeholder={t('leaveReasonPlaceholder')}
             placeholderTextColor={theme.colors.custom.neutral[500]}
             value={reason}
             onChangeText={setReason}
@@ -263,7 +269,7 @@ export const LeaveRequestScreen = () => {
           />
 
           {/* Add Picture */}
-          <Text variant="labelMedium" style={styles.addPictureLabel}>Add Picture</Text>
+          <Text variant="labelMedium" style={styles.addPictureLabel}>{t('addPicture')}</Text>
           <View style={styles.imagesRow}>
             {images.map((uri, index) => (
               <View key={index} style={styles.imageContainer}>
@@ -293,14 +299,14 @@ export const LeaveRequestScreen = () => {
           disabled={loading}
         >
           <Text variant="labelLarge" color="white">
-            {loading ? 'Submitting...' : 'Submit Application'}
+            {loading ? t('submitting') : t('submitRequest')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={() => navigation.goBack()}
         >
-          <Text variant="labelLarge" color={theme.colors.secondary}>Cancel</Text>
+          <Text variant="labelLarge" color={theme.colors.secondary}>{t('cancel')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -385,13 +391,24 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.custom.neutral[100],
   },
+  dateFields: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 8,
+  },
+  dateField: {
+    flex: 1,
+  },
+  fieldLabel: {
+    color: theme.colors.secondary,
+    marginBottom: 6,
+  },
   dateRow: {
     flexDirection: 'row',
     gap: 12,
     marginBottom: 16,
   },
   dateInput: {
-    flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -399,6 +416,9 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.custom.neutral[200],
     borderRadius: 8,
     padding: 14,
+  },
+  daySummary: {
+    marginBottom: 16,
   },
   daysBox: {
     width: 70,
