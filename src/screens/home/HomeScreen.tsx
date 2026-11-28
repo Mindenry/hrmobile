@@ -9,6 +9,7 @@ import { HomeHeader } from '../../components/home/HomeHeader';
 import { ClockInCard } from '../../components/attendance/ClockInCard';
 import { ServiceMenu } from '../../components/home/ServiceMenu';
 import { SectionTitle } from '../../components/common/SectionTitle';
+import { FadeIn } from '../../components/common/FadeIn';
 // import { AppointmentWidget } from '../../components/home/AppointmentWidget';
 import { NewsWidget } from '../../components/home/NewsWidget';
 import { notificationService } from '../../services/notificationService';
@@ -99,7 +100,9 @@ export const HomeScreen = () => {
         alwaysBounceVertical={false}
         nestedScrollEnabled={true}
       >
-        <HomeHeader />
+        <FadeIn>
+          <HomeHeader />
+        </FadeIn>
         <View style={styles.content}>
           {pendingSync > 0 && (
             <View style={styles.syncBanner}>
@@ -108,12 +111,18 @@ export const HomeScreen = () => {
               </Text>
             </View>
           )}
-          <ClockInCard />
-          <SectionTitle title="ทางลัด" />
-          <ServiceMenu />
+          <FadeIn delay={60}>
+            <ClockInCard />
+          </FadeIn>
+          <FadeIn delay={110}>
+            <SectionTitle title="ทางลัด" />
+            <ServiceMenu />
+          </FadeIn>
           <View style={styles.sectionGap} />
-          <SectionTitle title="ข่าวสารบริษัท" />
-          <NewsWidget />
+          <FadeIn delay={160}>
+            <SectionTitle title="ข่าวสารบริษัท" />
+            <NewsWidget />
+          </FadeIn>
         </View>
       </ScrollView>
     </View>

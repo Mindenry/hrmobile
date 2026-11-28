@@ -281,7 +281,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.28)',
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
   actionText: {
     color: '#FFFFFF',
