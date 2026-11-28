@@ -22,6 +22,7 @@ import dayjs from 'dayjs';
 import { useLanguage } from '../../utils/i18n';
 import { formatDateByLocale } from '../../utils/date';
 import { ScreenHeader } from '../../components/layout/ScreenHeader';
+import { haptics } from '../../utils/haptics';
 
 const leaveTypeOptions = [
   { value: 'Sick Leave', labelKey: 'sickLeave' },
@@ -115,9 +116,11 @@ export const LeaveRequestScreen = () => {
       }) as any).unwrap();
 
       setAlertConfig({ type: 'success', message: t('leaveSubmitted') });
+      haptics.success();
       setShowAlert(true);
     } catch (error) {
       setAlertConfig({ type: 'error', message: t('leaveSubmitFailed') });
+      haptics.error();
       setShowAlert(true);
     } finally {
       setLoading(false);

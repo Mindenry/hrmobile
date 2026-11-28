@@ -18,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
 import { otApi } from '../../api/ot.api';
+import { haptics } from '../../utils/haptics';
 
 import { useLanguage } from '../../utils/i18n';
 
@@ -116,9 +117,11 @@ export const OTRequestScreen = () => {
       });
 
       setAlertConfig({ type: 'success', message: t('otRequestSuccess') });
+      haptics.success();
       setShowAlert(true);
     } catch (error) {
       setAlertConfig({ type: 'error', message: t('error') });
+      haptics.error();
       setShowAlert(true);
     } finally {
       setLoading(false);

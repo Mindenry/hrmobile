@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { fetchTodayAttendance } from '../../store/slices/attendanceSlice';
 import { useLanguage } from '../../utils/i18n';
 import { formatDateByLocale } from '../../utils/date';
+import { haptics } from '../../utils/haptics';
 
 export const ClockInCard = () => {
   const { t, locale } = useLanguage();
@@ -47,6 +48,7 @@ export const ClockInCard = () => {
   );
 
   const handleClockPress = () => {
+    haptics.tap();
     if (isClockedIn) {
       setShowConfirmModal(true);
       return;

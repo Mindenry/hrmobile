@@ -13,6 +13,7 @@ import { expenseApi } from '../../api/expense.api';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store/store';
 import { ScreenHeader } from '../../components/layout/ScreenHeader';
+import { haptics } from '../../utils/haptics';
 
 type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
 type RequestType = 'Leave' | 'OT' | 'Makeup' | 'Expense';
@@ -288,13 +289,16 @@ export const ApprovalScreen = () => {
       }
 
       if (result.success) {
-        Alert.alert('✅ ' + t('approved'), t('requestApprovedSuccess') || 'Request approved successfully');
+        haptics.success();
+        Alert.alert(t('approved'), t('requestApprovedSuccess') || 'Request approved successfully');
         setShowDetailModal(false);
         fetchData(); // Refresh data
       } else {
+        haptics.error();
         Alert.alert('Error', result.message || 'Failed to approve');
       }
     } catch (error) {
+      haptics.error();
       Alert.alert('Error', 'An unexpected error occurred');
     } finally {
       setIsApproving(false);
@@ -330,13 +334,16 @@ export const ApprovalScreen = () => {
               }
 
               if (result.success) {
-                Alert.alert('❌ ' + t('rejected'), t('requestRejectedSuccess') || 'Request rejected');
+                haptics.success();
+                Alert.alert(t('rejected'), t('requestRejectedSuccess') || 'Request rejected');
                 setShowDetailModal(false);
                 fetchData();
               } else {
+                haptics.error();
                 Alert.alert('Error', result.message || 'Failed to reject');
               }
             } catch (error) {
+              haptics.error();
               Alert.alert('Error', 'An unexpected error occurred');
             } finally {
               setIsApproving(false);
@@ -366,7 +373,7 @@ export const ApprovalScreen = () => {
           {/* Show employee name if viewing For Approval tab */}
           {activeTab === 'forApproval' && item.employeeName && (
             <Text variant="bodySmall" style={{ color: theme.colors.primary, fontWeight: '600' }}>
-              👤 {item.employeeName}
+              {item.employeeName}
             </Text>
           )}
           <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>

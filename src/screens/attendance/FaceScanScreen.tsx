@@ -8,6 +8,7 @@ import { Text } from '../../components/common/Text';
 import { theme } from '../../utils/theme';
 import { useLocation } from '../../hooks/useLocation';
 import { getBestLocation } from '../../utils/location';
+import { haptics } from '../../utils/haptics';
 import { useAppDispatch, useAppSelector } from '../../hooks/redux';
 import { clockIn, clockOut, fetchTodayAttendance } from '../../store/slices/attendanceSlice';
 import { fetchCompanyConfig } from '../../store/slices/companySlice';
@@ -556,6 +557,7 @@ export const FaceScanScreen = () => {
       setIsTakingPhoto(false);
       setStep('complete');
       setInstruction(successMessage);
+      haptics.success();
 
       setTimeout(() => {
         // @ts-ignore
@@ -569,6 +571,7 @@ export const FaceScanScreen = () => {
     } catch (error: any) {
       console.log('Error in processAttendance:', error);
       setIsTakingPhoto(false);
+      haptics.error();
       
       // Extract error details
       const errorMessage = error?.message || ((mode === 'CLOCK_OUT' ? t('clockOutFailed') : t('clockInFailed')) + ' ' + t('pleaseTryAgain'));

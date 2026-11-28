@@ -11,6 +11,7 @@ import { useAppDispatch } from '../../hooks/redux';
 import { login } from '../../store/slices/authSlice';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomAlert } from '../../components/common/CustomAlert';
+import { haptics } from '../../utils/haptics';
 
 type LoginScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -38,9 +39,11 @@ export const LoginScreen = () => {
     try {
       // @ts-ignore
       await dispatch(login({ email, password })).unwrap();
+      haptics.success();
       // Navigation handled by auth state listener or automatically if protected route
     } catch (error: any) {
       console.log(error);
+      haptics.error();
       setAlertMessage('เข้าสู่ระบบล้มเหลว: ' + (error?.message || error));
       setShowAlert(true);
     } finally {

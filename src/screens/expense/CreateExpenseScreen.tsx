@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { expenseApi, ExpenseLineItem } from '../../api/expense.api';
 import { useLanguage } from '../../utils/i18n';
+import { haptics } from '../../utils/haptics';
 
 // Categories matching backend/web
 const getCategories = (t: any) => [
@@ -231,10 +232,12 @@ export const CreateExpenseScreen = () => {
 
             await expenseApi.create(formData);
             Alert.alert(t('alertSuccess'), t('expense.submitSuccess'));
+            haptics.success();
             navigation.navigate('Expense');
         } catch (error) {
             console.log(error);
             Alert.alert(t('alertError'), t('expense.submitError'));
+            haptics.error();
         } finally {
             setIsSubmitting(false);
         }
