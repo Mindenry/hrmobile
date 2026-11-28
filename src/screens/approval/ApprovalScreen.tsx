@@ -77,6 +77,19 @@ export const ApprovalScreen = () => {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
 
+  // Backends return statuses in different casings (PENDING, Pending, REJECTED)
+  const normalizeStatus = (status: string): ApprovalStatus => {
+    switch (String(status || '').toUpperCase()) {
+      case 'APPROVED':
+        return 'Approved';
+      case 'REJECTED':
+      case 'CANCELLED':
+        return 'Rejected';
+      default:
+        return 'Pending';
+    }
+  };
+
   // Fetch My Requests
   const fetchMyRequests = async () => {
     try {
@@ -91,7 +104,7 @@ export const ApprovalScreen = () => {
           applicationType: 'Leave Application',
           startDate: item.startDate,
           endDate: item.endDate,
-          status: item.status as ApprovalStatus,
+          status: normalizeStatus(item.status),
           reason: item.reason,
           submittedAt: item.submittedAt || item.startDate,
         })),
@@ -102,7 +115,7 @@ export const ApprovalScreen = () => {
           applicationType: 'Overtime Application',
           startDate: item.date,
           endDate: item.date,
-          status: item.status as ApprovalStatus,
+          status: normalizeStatus(item.status),
           reason: item.reason,
           submittedAt: item.submittedAt || item.date,
         })),
@@ -135,7 +148,7 @@ export const ApprovalScreen = () => {
           applicationType: 'Leave Application',
           startDate: item.startDate,
           endDate: item.endDate,
-          status: item.status as ApprovalStatus,
+          status: normalizeStatus(item.status),
           reason: item.reason,
           submittedAt: item.submittedAt || item.startDate,
           employeeName: item.employeeName,
@@ -148,7 +161,7 @@ export const ApprovalScreen = () => {
           applicationType: 'Overtime Application',
           startDate: item.date,
           endDate: item.date,
-          status: item.status as ApprovalStatus,
+          status: normalizeStatus(item.status),
           reason: item.reason,
           submittedAt: item.submittedAt || item.date,
           employeeName: item.employeeName,
@@ -160,7 +173,7 @@ export const ApprovalScreen = () => {
           applicationType: 'Expense Claim',
           startDate: item.date,
           endDate: item.date,
-          status: item.status as ApprovalStatus,
+          status: normalizeStatus(item.status),
           reason: `${item.category}: ${item.description} (${item.amount} THB)`,
           submittedAt: item.date, // or createdAt
           employeeName: item.user ? `${item.user.firstName} ${item.user.lastName}` : 'Unknown',
@@ -172,7 +185,8 @@ export const ApprovalScreen = () => {
         new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
       );
 
-      setPendingRequests(allPending);
+      // /leaves/all and /ot/all return every request, so keep only the ones awaiting approval
+      setPendingRequests(allPending.filter((item) => item.status === 'Pending'));
     } catch (error) {
       console.log('Failed to fetch pending requests:', error);
     }
@@ -229,18 +243,18 @@ export const ApprovalScreen = () => {
 
   const getStatusColor = (status: ApprovalStatus) => {
     switch (status) {
-      case 'Approved': return '#22C55E';
-      case 'Pending': return '#F59E0B';
-      case 'Rejected': return '#EF4444';
+      case 'Approved': return theme.colors.custom.status.success;
+      case 'Pending': return theme.colors.custom.status.warning;
+      case 'Rejected': return theme.colors.custom.status.error;
       default: return '#6B7280';
     }
   };
 
   const getStatusBgColor = (status: ApprovalStatus) => {
     switch (status) {
-      case 'Approved': return '#DCFCE7';
-      case 'Pending': return '#FEF3C7';
-      case 'Rejected': return '#FEE2E2';
+      case 'Approved': return 'rgba(18, 169, 133, 0.12)';
+      case 'Pending': return 'rgba(233, 162, 59, 0.14)';
+      case 'Rejected': return 'rgba(226, 85, 99, 0.12)';
       default: return '#F3F4F6';
     }
   };
@@ -541,7 +555,7 @@ export const ApprovalScreen = () => {
               style={styles.modalBackButton}
               onPress={() => setShowDetailModal(false)}
             >
-              <Ionicons name="chevron-back" size={24} color="white" />
+              <Ionicons name="chevron-back" size={20} color={theme.colors.custom.neutral[800]} />
             </TouchableOpacity>
             <Text variant="labelLarge" style={styles.modalHeaderTitle}>
               {t('requestDetails')}
@@ -572,7 +586,7 @@ export const ApprovalScreen = () => {
 
               <View style={styles.detailRow}>
                 <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                  {t('leaveTypeLabel') || t('otType')}
+                  {t('requestTypeLabel')}
                 </Text>
                 <Text variant="bodyMedium" style={styles.detailValue}>
                   {selectedItem.type === 'Leave'
@@ -580,13 +594,15 @@ export const ApprovalScreen = () => {
                     : selectedItem.type === 'OT'
                       ? t('ot')
                       : selectedItem.type === 'Expense'
-                        ? 'Expense Claim'
+                        ? t('expenseTypeLabel')
                         : selectedItem.typeTh}
                 </Text>
               </View>
               <View style={styles.detailRow}>
                 <Text variant="bodySmall" color={theme.colors.custom.neutral[500]}>
-                  {t('startDateLabel')}
+                  {selectedItem.type === 'Leave' || selectedItem.type === 'Makeup'
+                    ? t('startDateLabel')
+                    : t('requestDateLabel')}
                 </Text>
                 <Text variant="bodyMedium" style={styles.detailValue}>
                   {formatThaiDate(selectedItem.startDate)}
@@ -825,26 +841,29 @@ const styles = StyleSheet.create({
   },
   modalSheet: {
     flex: 1,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: theme.colors.background,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    backgroundColor: theme.colors.secondary,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: theme.colors.custom.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.custom.border,
   },
   modalBackButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: theme.colors.custom.surfaceMuted,
   },
   modalHeaderTitle: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: theme.colors.custom.neutral[800],
+    fontWeight: '700',
   },
   modalScroll: {
     flex: 1,
@@ -892,10 +911,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   approveButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: theme.colors.custom.status.success,
   },
   rejectButton: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.colors.custom.status.error,
   },
   actionButtonText: {
     color: '#fff',

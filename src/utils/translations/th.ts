@@ -243,6 +243,10 @@ export default {
 
     duration: "ระยะเวลา",
     leaveTypeLabel: "ประเภทการลา",
+    requestTypeLabel: "ประเภทคำขอ",
+    requestDateLabel: "วันที่",
+    requestDatesLabel: "ช่วงวันที่",
+    expenseTypeLabel: "ค่าใช้จ่าย",
     reasonLabel: "เหตุผลการลา",
     imageLabel: "รูปภาพ",
     leaveApproval: "การอนุมัติการลา",

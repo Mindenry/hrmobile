@@ -243,6 +243,10 @@ export default {
 
     duration: "Duration",
     leaveTypeLabel: "Type of Leave",
+    requestTypeLabel: "Request Type",
+    requestDateLabel: "Date",
+    requestDatesLabel: "Date Range",
+    expenseTypeLabel: "Expense Claim",
     reasonLabel: "Reason of Leave",
     imageLabel: "Image",
     leaveApproval: "Leave Approval",
