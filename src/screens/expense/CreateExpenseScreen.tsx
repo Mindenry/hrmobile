@@ -153,7 +153,7 @@ export const CreateExpenseScreen = () => {
                         );
                     }
                 } catch (err: any) {
-                    console.error("OCR Failed:", err);
+                    console.log("OCR Failed:", err);
                     Alert.alert(
                         "❌ OCR ผิดพลาด", 
                         `ไม่สามารถประมวลผลรูปภาพได้\n${err?.message || 'กรุณาลองใหม่อีกครั้ง'}`,
@@ -164,7 +164,7 @@ export const CreateExpenseScreen = () => {
                 }
             }
         } catch (error) {
-            console.error(error);
+            console.log(error);
             setIsScanning(false);
         }
     };
@@ -233,7 +233,7 @@ export const CreateExpenseScreen = () => {
             Alert.alert(t('alertSuccess'), t('expense.submitSuccess'));
             navigation.navigate('Expense');
         } catch (error) {
-            console.error(error);
+            console.log(error);
             Alert.alert(t('alertError'), t('expense.submitError'));
         } finally {
             setIsSubmitting(false);

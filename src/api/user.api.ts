@@ -21,7 +21,7 @@ export const userApi = {
             
             return { success: true, user: user };
         } catch (error: any) {
-            console.error("Update profile error:", error);
+            console.log("Update profile error:", error);
             const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตข้อมูลโปรไฟล์ได้');
             return { success: false, message: errorResult.message };
         }
@@ -59,7 +59,7 @@ export const userApi = {
             
             return { success: true, url: url };
         } catch (error: any) {
-            console.error("Upload avatar error:", error);
+            console.log("Upload avatar error:", error);
             const errorResult = handleApiError(error, 'ไม่สามารถอัปโหลดรูปภาพได้');
             return { success: false, message: errorResult.message };
         }

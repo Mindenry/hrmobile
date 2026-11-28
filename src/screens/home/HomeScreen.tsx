@@ -40,96 +40,56 @@ export const HomeScreen = () => {
     }, [])
   );
 
-  // Refresh user data when screen is focused
+  // ขอสิทธิ์แจ้งเตือนครั้งเดียวตอนเปิดหน้าแรก
+  useEffect(() => {
+    if (user?.id) {
+      notificationService.requestPermissions();
+    }
+  }, [user?.id]);
+
+  // โหลดข้อมูลผู้ใช้และแจ้งเตือน ขณะอยู่หน้าแรก
+  // ใช้รอบเดียวทุก 30 วินาที ไม่ซ้ำซ้อนกับรอบอื่น เพื่อลดจำนวน request และ log ตอนเน็ตหลุด
   useFocusEffect(
     React.useCallback(() => {
-      if (user?.id) {
-        dispatch(fetchUser());
-        // @ts-ignore
-        dispatch(fetchNotifications());
-      }
-    }, [dispatch, user?.id])
-  );
+      if (!user?.id) return;
 
-  // Auto-refresh data periodically (every 30 seconds for notifications)
-  useEffect(() => {
-    if (!user?.id) return;
+      let active = true;
 
-    const refreshData = async () => {
-      try {
-        // @ts-ignore
+      const refreshData = async () => {
         await dispatch(fetchUser());
-        // @ts-ignore
-        await dispatch(fetchNotifications());
-      } catch (error) {
-        console.error('Error refreshing data:', error);
-      }
-    };
 
-    // Refresh immediately
-    refreshData();
-
-    // Refresh every 30 seconds for real-time notifications
-    const interval = setInterval(refreshData, 30000);
-
-    return () => clearInterval(interval);
-  }, [user?.id, dispatch]);
-
-  // Check for new notifications and show local notifications
-  useEffect(() => {
-    if (!user?.id) return;
-
-    // Request notification permissions on mount
-    notificationService.requestPermissions();
-
-    const checkNotifications = async () => {
-      try {
-        // First, fetch latest notifications from server
-        // @ts-ignore
         const result = await dispatch(fetchNotifications());
+        if (!active) return;
 
-        // Get the latest notifications from the result
-        const latestNotifications = result.payload as any[];
-        if (!latestNotifications) return;
+        const latest = (result as any).payload;
+        if (!Array.isArray(latest)) return;
 
-        const currentTime = new Date();
-        const unreadNotifications = latestNotifications.filter((n: any) => !n.read);
+        const now = new Date();
+        const unread = latest.filter((n: any) => !n.read);
+        const fresh = lastCheckedTime.current
+          ? unread.filter((n: any) => new Date(n.date) > lastCheckedTime.current!)
+          : unread.slice(0, 5);
 
-        // Find new notifications since last check
-        const newUnread = lastCheckedTime.current
-          ? unreadNotifications.filter((n: any) => {
-            const notificationDate = new Date(n.date);
-            return notificationDate > lastCheckedTime.current!;
-          })
-          : unreadNotifications.slice(0, 5);
-
-        // Show local notifications for new unread items
-        for (const notif of newUnread) {
-          await notificationService.scheduleNotification(
-            notif.title,
-            notif.message,
-            {
-              type: notif.type,
-              relatedId: notif.relatedId,
-              notificationId: notif.id
-            }
-          );
+        for (const notif of fresh) {
+          await notificationService.scheduleNotification(notif.title, notif.message, {
+            type: notif.type,
+            relatedId: notif.relatedId,
+            notificationId: notif.id,
+          });
         }
 
-        lastCheckedTime.current = currentTime;
-      } catch (error) {
-        console.error('Error checking notifications:', error);
-      }
-    };
+        lastCheckedTime.current = now;
+      };
 
-    // Check immediately
-    checkNotifications();
+      refreshData();
+      const interval = setInterval(refreshData, 30000);
 
-    // Check every 15 seconds for more real-time experience
-    const interval = setInterval(checkNotifications, 15000);
-
-    return () => clearInterval(interval);
-  }, [user?.id, dispatch]);
+      return () => {
+        active = false;
+        clearInterval(interval);
+      };
+    }, [dispatch, user?.id])
+  );
 
   return (
     <View style={styles.container}>

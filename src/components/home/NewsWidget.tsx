@@ -67,7 +67,7 @@ export const NewsWidget = () => {
         setNews(response.data);
       }
     } catch (error) {
-      console.error("Failed to fetch news", error);
+      console.log("Failed to fetch news", error);
     } finally {
       setLoading(false);
     }

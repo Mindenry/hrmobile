@@ -24,7 +24,7 @@ export const OTScreen = () => {
       const data = await otApi.getOTHistory();
       setOTHistory(data);
     } catch (error) {
-      console.error('Failed to fetch OT history:', error);
+      console.log('Failed to fetch OT history:', error);
     } finally {
       setIsLoading(false);
     }

@@ -360,11 +360,11 @@ export const FaceScanScreen = () => {
             console.warn('Photo upload failed:', uploadResult.message);
           }
         } catch (uploadError) {
-          console.error('Photo upload error:', uploadError);
+          console.log('Photo upload error:', uploadError);
           // Continue without photo if upload fails
         }
       } catch (photoError: any) {
-        console.error('Photo capture failed:', photoError);
+        console.log('Photo capture failed:', photoError);
         setIsTakingPhoto(false);
         setStep('ready');
         setInstruction('ไม่สามารถถ่ายรูปได้ กรุณาลองใหม่อีกครั้ง');
@@ -378,7 +378,7 @@ export const FaceScanScreen = () => {
       
       await processAttendance(photoUri, photoUrl);
     } catch (error: any) {
-      console.error('Error in takePhotoAndFinish:', error);
+      console.log('Error in takePhotoAndFinish:', error);
       setIsTakingPhoto(false);
       setStep('ready');
       setInstruction(error?.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
@@ -451,12 +451,12 @@ export const FaceScanScreen = () => {
               console.warn('Photo upload failed:', uploadResult.message);
             }
           } catch (uploadError) {
-            console.error('Photo upload error:', uploadError);
+            console.log('Photo upload error:', uploadError);
             // Continue without photo if upload fails
           }
         }
       } catch (photoError: any) {
-        console.error('Photo capture failed:', photoError);
+        console.log('Photo capture failed:', photoError);
         setIsTakingPhoto(false);
         setStep('ready');
         setInstruction('ไม่สามารถถ่ายรูปได้ กรุณาลองใหม่อีกครั้ง');
@@ -470,7 +470,7 @@ export const FaceScanScreen = () => {
       
       await processAttendance(photoUri, photoUrl);
     } catch (error: any) {
-      console.error('Error in finishScan:', error);
+      console.log('Error in finishScan:', error);
       setIsTakingPhoto(false);
       setStep('ready');
       setInstruction(error?.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
@@ -567,7 +567,7 @@ export const FaceScanScreen = () => {
         });
       }, 1000);
     } catch (error: any) {
-      console.error('Error in processAttendance:', error);
+      console.log('Error in processAttendance:', error);
       setIsTakingPhoto(false);
       
       // Extract error details

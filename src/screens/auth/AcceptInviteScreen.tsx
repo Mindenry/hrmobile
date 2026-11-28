@@ -75,7 +75,7 @@ export const AcceptInviteScreen = () => {
         setShowAlert(true);
       }
     } catch (error: any) {
-      console.error('Verify invite error:', error);
+      console.log('Verify invite error:', error);
       setAlertConfig({
         type: 'error',
         title: 'เกิดข้อผิดพลาด',

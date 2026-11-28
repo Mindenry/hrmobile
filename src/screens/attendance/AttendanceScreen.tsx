@@ -86,7 +86,7 @@ export const AttendanceScreen = () => {
       });
       setAttendanceData(mapped);
     } catch (error) {
-      console.error(error);
+      console.log(error);
     } finally {
       setLoading(false);
     }

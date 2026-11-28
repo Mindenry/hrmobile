@@ -48,7 +48,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
                 setLocale(supportedLocale);
             }
         } catch (error) {
-            console.error('Failed to load language', error);
+            console.log('Failed to load language', error);
             i18n.locale = 'en';
             setLocale('en');
         } finally {
@@ -62,7 +62,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
             setLocale(lang);
             await AsyncStorage.setItem(LANGUAGE_KEY, lang);
         } catch (error) {
-            console.error('Failed to save language', error);
+            console.log('Failed to save language', error);
         }
     };
 

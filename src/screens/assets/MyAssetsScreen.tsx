@@ -53,7 +53,7 @@ export default function MyAssetsScreen() {
       const response = await client.get('/assets/my');
       setAssets(response.data);
     } catch (error) {
-      console.error('Error fetching assets:', error);
+      console.log('Error fetching assets:', error);
       Alert.alert(t('Error'), t('Failed to load assets'));
     } finally {
       setLoading(false);

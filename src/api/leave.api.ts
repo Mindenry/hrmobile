@@ -40,7 +40,7 @@ export const leaveApi = {
         color: item.color || '#9E9E9E',
       }));
     } catch (error: any) {
-      console.error('Get balances error:', error);
+      console.log('Get balances error:', error);
       handleApiError(error, 'ไม่สามารถดึงข้อมูลสิทธิ์การลาของคุณได้');
       return [];
     }

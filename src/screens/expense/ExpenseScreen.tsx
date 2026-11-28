@@ -54,7 +54,7 @@ export const ExpenseScreen = () => {
       const data = await expenseApi.getMyExpenses();
       setExpenses(data);
     } catch (error) {
-      console.error('Failed to fetch expenses', error);
+      console.log('Failed to fetch expenses', error);
     } finally {
       setIsLoading(false);
     }

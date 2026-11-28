@@ -25,7 +25,7 @@ export const companyApi = {
       const response = await client.get('/company/config');
       return response.data;
     } catch (error: any) {
-      console.error('Failed to fetch company config:', error);
+      console.log('Failed to fetch company config:', error);
       handleApiError(error, 'ไม่สามารถดึงข้อมูลการตั้งค่าบริษัทได้');
       return null;
     }
@@ -36,7 +36,7 @@ export const companyApi = {
       const response = await client.put('/company/config', config);
       return { success: true, data: response.data };
     } catch (error: any) {
-      console.error('Failed to update company config:', error);
+      console.log('Failed to update company config:', error);
       const errorResult = handleApiError(error, 'ไม่สามารถอัปเดตการตั้งค่าบริษัทได้');
       return { success: false, message: errorResult.message };
     }

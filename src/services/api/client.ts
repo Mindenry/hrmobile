@@ -1,16 +1,17 @@
 import axios from 'axios';
 import { API_URL } from '../../config';
 
-// Define a type for the store getState function to avoid importing the whole Store type if possible,
-// or just use any if we want to be loose until fully refactored.
-// For now, let's keep it simple and allow injection of the store.
 let store: any = null;
 
 export const injectStore = (_store: any) => {
     store = _store;
 };
 
-// กันไม่ให้หลาย request ที่ 401 พร้อมกันยิง refresh ซ้อนกัน (จะทำให้ token ถูกใช้ซ้ำ)
+// เปิดไว้เฉพาะตอนไล่บั๊ก — console.log ไม่ทำให้ LogBox เด้งทับหน้าจอ
+const API_DEBUG = false;
+
+// ถ้า access token หมดอายุระหว่างใช้งาน ให้ขอ refresh token แล้วยิง request เดิมซ้ำ
+// ใช้ promise เดียวร่วมกันเพื่อไม่ให้หลาย request ขอ refresh พร้อมกัน
 let refreshPromise: Promise<string | null> | null = null;
 
 const refreshAccessToken = (): Promise<string | null> => {
@@ -45,10 +46,9 @@ const client = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 15000, // 15 seconds timeout
+    timeout: 15000,
 });
 
-// Add interceptor to add token
 client.interceptors.request.use(
     async (config) => {
         if (store) {
@@ -58,20 +58,20 @@ client.interceptors.request.use(
                 config.headers.Authorization = `Bearer ${token}`;
             }
         }
-        console.log('API Request:', config.method?.toUpperCase(), config.url);
-        console.log('Base URL:', config.baseURL);
+        if (API_DEBUG) {
+            console.log('API Request:', config.method?.toUpperCase(), config.url, config.baseURL);
+        }
         return config;
     },
     (error) => {
-        console.error('Request interceptor error:', error);
+        if (API_DEBUG) console.log('Request interceptor error:', error?.message);
         return Promise.reject(error);
     }
 );
 
-// Add response interceptor for better error handling
 client.interceptors.response.use(
     (response) => {
-        console.log('API Response:', response.config.url, response.status);
+        if (API_DEBUG) console.log('API Response:', response.config.url, response.status);
         return response;
     },
     async (error) => {
@@ -80,7 +80,6 @@ client.interceptors.response.use(
         const isAuthCall = typeof original?.url === 'string' &&
             (original.url.includes('/auth/login') || original.url.includes('/auth/refresh'));
 
-        // access token หมดอายุ → ต่ออายุด้วย refresh token แล้วยิง request เดิมซ้ำ
         if (status === 401 && original && !original._retried && !isAuthCall && store) {
             original._retried = true;
 
@@ -94,15 +93,15 @@ client.interceptors.response.use(
             store.dispatch({ type: 'auth/logout' });
         }
 
-        // 只在开发环境或重要错误时记录详细信息
-        if (__DEV__ || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
-            console.error('API Error:', {
+        // ข้อผิดพลาดจาก API ถูกจัดการต่อในชั้น UI แล้ว
+        // ไม่เขียน console.error เพราะ LogBox จะเด้งกล่องแดงทับหน้าจอทุกครั้งที่เน็ตหลุด
+        if (API_DEBUG) {
+            console.log('API Error:', {
                 url: error.config?.url,
                 method: error.config?.method,
-                status: error.response?.status,
+                status,
                 message: error.message,
                 code: error.code,
-                baseURL: error.config?.baseURL,
             });
         }
         return Promise.reject(error);

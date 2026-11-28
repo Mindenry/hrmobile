@@ -178,7 +178,7 @@ export const ProfileScreen = () => {
         }
       }
     } catch (error) {
-      console.error('Pick image error', error);
+      console.log('Pick image error', error);
       setAlertConfig({ type: 'error', message: t('error') });
       setShowAlert(true);
     } finally {
@@ -342,8 +342,8 @@ export const ProfileScreen = () => {
                   }}
                   style={{ width: 100, height: 100, borderRadius: 50 }}
                   onError={(error) => {
-                    console.error('Image load error:', error.nativeEvent.error);
-                    console.error('Failed URL:', user.profileImage);
+                    console.log('Image load error:', error.nativeEvent.error);
+                    console.log('Failed URL:', user.profileImage);
                   }}
                   onLoad={() => {
                     console.log('Image loaded successfully:', user.profileImage);
@@ -524,8 +524,8 @@ export const ProfileScreen = () => {
                       }}
                       style={{ width: 80, height: 80, borderRadius: 40 }}
                       onError={(error) => {
-                        console.error('Info avatar load error:', error.nativeEvent.error);
-                        console.error('Failed URL:', user.profileImage);
+                        console.log('Info avatar load error:', error.nativeEvent.error);
+                        console.log('Failed URL:', user.profileImage);
                       }}
                       onLoad={() => {
                         console.log('Info avatar loaded successfully');

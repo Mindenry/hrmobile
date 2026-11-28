@@ -112,7 +112,7 @@ export const ApprovalScreen = () => {
 
       setMyRequests(allRequests);
     } catch (error) {
-      console.error('Failed to fetch my requests:', error);
+      console.log('Failed to fetch my requests:', error);
     }
   };
 
@@ -172,7 +172,7 @@ export const ApprovalScreen = () => {
 
       setPendingRequests(allPending);
     } catch (error) {
-      console.error('Failed to fetch pending requests:', error);
+      console.log('Failed to fetch pending requests:', error);
     }
   };
 

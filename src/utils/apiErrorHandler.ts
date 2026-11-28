@@ -1,6 +1,6 @@
 /**
- * 统一的 API 错误处理工具
- * 处理网络错误、超时错误等常见错误情况
+ * แปลง error จาก axios เป็นข้อความที่ผู้ใช้เข้าใจได้
+ * ใช้ร่วมกันทุก API wrapper เพื่อให้ข้อความแจ้งเตือนเหมือนกันทั้งแอป
  */
 
 export interface ApiErrorResult {
@@ -9,24 +9,28 @@ export interface ApiErrorResult {
   code?: string;
 }
 
-export const handleApiError = (error: any, defaultMessage: string = 'เกิดข้อผิดพลาด'): ApiErrorResult => {
-  console.error('API Error:', {
-    code: error.code,
-    message: error.message,
-    response: error.response?.data,
-    status: error.response?.status,
-  });
+const DEBUG_API = false;
 
-  // 处理超时错误
+export const handleApiError = (error: any, defaultMessage: string = 'เกิดข้อผิดพลาด'): ApiErrorResult => {
+  // API error ที่ถูกจัดการแล้วไม่ควรเขียน console.error
+  // เพราะ LogBox ของ React Native จะเด้งกล่องแดงทับหน้าจอทุกครั้งที่เน็ตหลุด
+  if (DEBUG_API) {
+    console.log('[api]', {
+      code: error.code,
+      message: error.message,
+      status: error.response?.status,
+      url: error.config?.url,
+    });
+  }
+
   if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
     return {
       success: false,
-      message: 'การเชื่อมต่อหมดเวลา กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและลองใหม่อีกครั้ง',
+      message: 'การเชื่อมต่อหมดเวลา กรุณาตรวจสอบอินเทอร์เน็ตและลองใหม่',
       code: 'TIMEOUT',
     };
   }
 
-  // 处理网络连接错误
   if (
     error.code === 'ECONNREFUSED' ||
     error.code === 'ENOTFOUND' ||
@@ -35,12 +39,11 @@ export const handleApiError = (error: any, defaultMessage: string = 'เกิ�
   ) {
     return {
       success: false,
-      message: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบ:\n1. การเชื่อมต่ออินเทอร์เน็ต\n2. ว่า backend server ทำงานอยู่\n3. IP address ถูกต้อง',
+      message: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตและที่อยู่ของ backend',
       code: 'NETWORK_ERROR',
     };
   }
 
-  // 处理服务器响应错误
   if (error.response) {
     const status = error.response.status;
     const serverMessage = error.response?.data?.message;
@@ -48,7 +51,7 @@ export const handleApiError = (error: any, defaultMessage: string = 'เกิ�
     if (status === 404) {
       return {
         success: false,
-        message: serverMessage || 'ไม่พบ API endpoint กรุณาตรวจสอบว่า backend server ทำงานอยู่',
+        message: serverMessage || 'ไม่พบ endpoint ที่เรียก กรุณาตรวจสอบเวอร์ชัน backend',
         code: 'NOT_FOUND',
       };
     }
@@ -72,7 +75,7 @@ export const handleApiError = (error: any, defaultMessage: string = 'เกิ�
     if (status >= 500) {
       return {
         success: false,
-        message: serverMessage || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง',
+        message: serverMessage || 'เซิร์ฟเวอร์ขัดข้อง กรุณาลองใหม่อีกครั้ง',
         code: 'SERVER_ERROR',
       };
     }
@@ -84,16 +87,14 @@ export const handleApiError = (error: any, defaultMessage: string = 'เกิ�
     };
   }
 
-  // 处理请求已发送但没有响应
   if (error.request) {
     return {
       success: false,
-      message: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
+      message: 'ส่งคำขอแล้วแต่ไม่ได้รับคำตอบ กรุณาตรวจสอบการเชื่อมต่อ',
       code: 'NO_RESPONSE',
     };
   }
 
-  // 其他错误
   return {
     success: false,
     message: defaultMessage,

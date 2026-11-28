@@ -52,7 +52,7 @@ export const uploadApi = {
         message: 'Upload failed',
       };
     } catch (error: any) {
-      console.error('Upload image error:', error);
+      console.log('Upload image error:', error);
       const errorResult = handleApiError(error, 'ไม่สามารถอัปโหลดรูปภาพได้');
       return {
         success: false,

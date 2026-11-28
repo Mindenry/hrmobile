@@ -31,6 +31,9 @@ export const store = configureStore({
   reducer: persistedReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
+      // state มี notification และ attendance ที่โตได้เรื่อย ๆ
+      // การตรวจ immutable ทุก action จึงกินเวลาและขึ้น warning โดยไม่ช่วยอะไรในแอปนี้
+      immutableCheck: false,
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },

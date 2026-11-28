@@ -54,7 +54,7 @@ export const authApi = {
         user: user,
       };
     } catch (error: any) {
-      console.error('GetMe error:', error);
+      console.log('GetMe error:', error);
       const errorResult = handleApiError(error, 'ไม่สามารถดึงข้อมูลผู้ใช้ได้');
       return {
         success: false,
@@ -104,8 +104,8 @@ export const authApi = {
         };
       }
     } catch (error: any) {
-      console.error('Verify invite error:', error);
-      console.error('Error details:', {
+      console.log('Verify invite error:', error);
+      console.log('Error details:', {
         code: error.code,
         message: error.message,
         response: error.response?.data,

@@ -68,7 +68,7 @@ export const notificationService = {
 
       return finalStatus === 'granted';
     } catch (error) {
-      console.error('Error requesting notification permissions:', error);
+      console.log('Error requesting notification permissions:', error);
       return false;
     }
   },
@@ -102,7 +102,7 @@ export const notificationService = {
       });
       console.log('Notification scheduled:', title);
     } catch (error) {
-      console.error('Error scheduling notification:', error);
+      console.log('Error scheduling notification:', error);
     }
   },
 
@@ -146,7 +146,7 @@ export const notificationService = {
 
       return notifications;
     } catch (error) {
-      console.error('Error checking notifications:', error);
+      console.log('Error checking notifications:', error);
       return [];
     }
   },

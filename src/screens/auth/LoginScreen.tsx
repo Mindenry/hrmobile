@@ -41,7 +41,7 @@ export const LoginScreen = () => {
       await dispatch(login({ email, password })).unwrap();
       // Navigation handled by auth state listener or automatically if protected route
     } catch (error: any) {
-      console.error(error);
+      console.log(error);
       setAlertMessage('เข้าสู่ระบบล้มเหลว: ' + (error?.message || error));
       setShowAlert(true);
     } finally {
